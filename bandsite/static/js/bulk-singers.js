@@ -10,7 +10,7 @@
   function update() {
     const selected = boxes.filter((b) => b.checked).length;
     form.hidden = selected === 0;
-    count.textContent = selected === 1 ? '1 song selected' : selected + ' songs selected';
+    count.textContent = selected === 1 ? '1 Lied ausgewählt' : selected + ' Lieder ausgewählt';
     if (all) {
       all.checked = selected > 0 && selected === boxes.length;
       all.indeterminate = selected > 0 && selected < boxes.length;
@@ -32,7 +32,7 @@
   form.addEventListener('submit', (event) => {
     if (!form.querySelector('input[name="singers"]:checked')) {
       event.preventDefault();
-      count.textContent = 'Choose at least one singer first';
+      count.textContent = 'Wähl zuerst mindestens eine Person für den Gesang';
       form.querySelector('input[name="singers"]').focus();
     }
   });

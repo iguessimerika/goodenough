@@ -26,7 +26,7 @@
     // Fallback if the YouTube API doesn't load: a normal player without the extras.
     const iframe = document.createElement('iframe');
     iframe.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(videoId) + '?rel=0&playsinline=1';
-    iframe.title = 'YouTube video';
+    iframe.title = 'YouTube-Video';
     iframe.allow = 'encrypted-media; picture-in-picture; fullscreen';
     iframe.allowFullscreen = true;
     iframe.referrerPolicy = 'strict-origin-when-cross-origin';
@@ -63,29 +63,29 @@
       start = player.getCurrentTime();
       startTime.textContent = fmt(start);
       if (end !== null && end <= start) { end = null; endTime.textContent = '–'; loopOff(); }
-      say('Start set. Play to the end of the section, then set the end.');
+      say('Start gesetzt. Spiel bis zum Ende des Abschnitts und setz dann das Ende.');
     });
     document.getElementById('loop-b').addEventListener('click', () => {
       const t = player.getCurrentTime();
-      if (start === null || t <= start) { say('Set the start first, then an end after it.'); return; }
+      if (start === null || t <= start) { say('Setz zuerst den Start, dann ein Ende danach.'); return; }
       end = t;
       endTime.textContent = fmt(end);
-      say('End set. Press Loop to repeat the section.');
+      say('Ende gesetzt. Drück auf Schleife, um den Abschnitt zu wiederholen.');
     });
     toggle.addEventListener('click', () => {
-      if (looping) { loopOff(); say('Loop off.'); return; }
-      if (start === null || end === null) { say('For the loop you need a start and an end.'); return; }
+      if (looping) { loopOff(); say('Schleife aus.'); return; }
+      if (start === null || end === null) { say('Für die Schleife brauchst du einen Start und ein Ende.'); return; }
       looping = true;
       toggle.setAttribute('aria-pressed', 'true');
       player.seekTo(start, true);
       player.playVideo();
-      say('Looping ' + fmt(start) + ' to ' + fmt(end) + '.');
+      say('Schleife von ' + fmt(start) + ' bis ' + fmt(end) + '.');
     });
     document.getElementById('loop-clear').addEventListener('click', () => {
       start = null; end = null;
       startTime.textContent = '–'; endTime.textContent = '–';
       loopOff();
-      say('Section cleared.');
+      say('Abschnitt zurückgesetzt.');
     });
     watch();
   }

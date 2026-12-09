@@ -36,7 +36,7 @@
   function setBusy(busy) {
     submit.disabled = busy;
     input.disabled = busy;
-    submit.textContent = busy ? 'Checking…' : 'Continue';
+    submit.textContent = busy ? 'Wird geprüft …' : 'Weiter';
   }
 
   form.addEventListener('submit', async (event) => {
@@ -44,7 +44,7 @@
     const url = input.value.trim();
     error.hidden = true;
     if (!url) {
-      error.textContent = 'Paste a link, or choose Skip.';
+      error.textContent = 'Füg einen Link ein oder wähl Überspringen.';
       error.hidden = false;
       input.focus();
       return;
@@ -63,7 +63,7 @@
     setBusy(false);
 
     if (data && data.valid === false) {
-      error.textContent = "I don't recognise that YouTube link. Copy the address from the address bar or use Share.";
+      error.textContent = "Diesen YouTube-Link erkenne ich nicht. Kopier die Adresse aus der Adresszeile oder nutz Teilen.";
       error.hidden = false;
       input.focus();
       return;
@@ -73,10 +73,10 @@
     if (data && data.found) {
       fields.title.value = data.title || '';
       fields.artist.value = data.artist || '';
-      showMessage('Title and artist were filled in from YouTube. Please check them before saving.', 'ok');
+      showMessage('Titel und Interpret wurden von YouTube übernommen. Bitte prüf sie vor dem Speichern.', 'ok');
       finish(fields.title);
     } else {
-      showMessage("Couldn't get the details from YouTube (the video may be private or unavailable). The link is filled in – please enter title and artist yourself.", 'error');
+      showMessage("Von YouTube kamen keine Details (das Video ist vielleicht privat oder nicht verfügbar). Der Link ist eingetragen – bitte gib Titel und Interpret selbst ein.", 'error');
       finish(fields.title);
     }
   });

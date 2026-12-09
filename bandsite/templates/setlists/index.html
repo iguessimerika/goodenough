@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-head">
   <h1>Setlists <small>{{ setlists|length }}</small></h1>
-  <a class="btn primary" href="{{ url_for('setlists.new') }}">New setlist</a>
+  <a class="btn primary" href="{{ url_for('setlists.new') }}">Neue Setlist</a>
 </div>
 
 {% if setlists %}
@@ -11,20 +11,20 @@
   {% for l in setlists %}
   <li class="song-row{% if l.is_pinned %} is-pinned{% endif %}">
     <div>
-      <h2><a href="{{ url_for('setlists.detail', setlist_id=l.id) }}">{{ l.name }}</a>{% if l.is_pinned %} <span class="pin-badge">Pinned</span>{% endif %}</h2>
-      <p class="by">{{ l.event_date.strftime('%a, %d %b %Y') if l.event_date else 'No date yet' }}</p>
+      <h2><a href="{{ url_for('setlists.detail', setlist_id=l.id) }}">{{ l.name }}</a>{% if l.is_pinned %} <span class="pin-badge">Angepinnt</span>{% endif %}</h2>
+      <p class="by">{{ l.event_date|datum('%a, %d. %b %Y') if l.event_date else 'Noch kein Datum' }}</p>
       <div class="tags">
-        <span class="tag">{{ l.set_count }} set{{ '' if l.set_count == 1 else 's' }}</span>
-        <span class="tag">{{ l.song_count }} song{{ '' if l.song_count == 1 else 's' }}</span>
+        <span class="tag">{{ l.set_count }} Set{{ '' if l.set_count == 1 else 's' }}</span>
+        <span class="tag">{{ l.song_count }} {{ 'Lied' if l.song_count == 1 else 'Lieder' }}</span>
       </div>
     </div>
     <form method="post" action="{{ url_for('setlists.pin', setlist_id=l.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="back" value="index">
       {% if l.is_pinned %}
-      <button class="btn small" type="submit" name="action" value="unpin" aria-label="Unpin {{ l.name }}">Unpin</button>
+      <button class="btn small" type="submit" name="action" value="unpin" aria-label="{{ l.name }} lösen">Lösen</button>
       {% else %}
-      <button class="btn small" type="submit" name="action" value="pin" aria-label="Pin {{ l.name }} for everyone">Pin</button>
+      <button class="btn small" type="submit" name="action" value="pin" aria-label="{{ l.name }} für alle anpinnen">Anpinnen</button>
       {% endif %}
     </form>
   </li>
@@ -32,9 +32,9 @@
 </ul>
 {% else %}
 <div class="empty">
-  <h2>No setlists yet</h2>
-  <p>Create a setlist for a gig or a rehearsal run, then split it into sets and fill them with your songs.</p>
-  <a class="btn primary" href="{{ url_for('setlists.new') }}">Create the first setlist</a>
+  <h2>Noch keine Setlists</h2>
+  <p>Leg eine Setlist für einen Gig oder eine Probenphase an, teil sie in Sets und füll sie mit euren Liedern.</p>
+  <a class="btn primary" href="{{ url_for('setlists.new') }}">Erste Setlist anlegen</a>
 </div>
 {% endif %}
 {% endblock %}

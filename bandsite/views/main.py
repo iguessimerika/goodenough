@@ -30,4 +30,4 @@ def _soon(title, text):
 @bp.get("/questionnaire")
 @login_required
 def questionnaire():
-    return _soon("Questionnaire", "This area is still open. We'll fill it once you know what you want to ask.")
+    return _soon("Fragebogen", "Dieser Bereich ist noch leer. Wir füllen ihn, sobald ihr wisst, was ihr fragen wollt.")

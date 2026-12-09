@@ -1,29 +1,29 @@
 {% extends "app_base.html" %}
-{% block title %}Settings · {{ band.name }}{% endblock %}
+{% block title %}Einstellungen · {{ band.name }}{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Settings</h1></div>
+<div class="page-head"><h1>Einstellungen</h1></div>
 
 <form method="post" class="settings-form">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <fieldset>
-    <legend>Rehearsals</legend>
+    <legend>Proben</legend>
     <div class="settings-row">
       <div class="field">
-        <label for="rehearsal_weekday">Rehearsal day</label>
+        <label for="rehearsal_weekday">Probentag</label>
         <select id="rehearsal_weekday" name="rehearsal_weekday">
           {% for day in weekdays %}<option value="{{ loop.index0 }}"{% if s.rehearsal_weekday == loop.index0|string %} selected{% endif %}>{{ day }}</option>{% endfor %}
         </select>
       </div>
       <div class="field">
-        <label for="rehearsal_time">Start time</label>
+        <label for="rehearsal_time">Beginn</label>
         <input id="rehearsal_time" name="rehearsal_time" type="time" step="300" value="{{ s.rehearsal_time }}" required>
       </div>
     </div>
-    <p class="hint">Rehearsals for the next three months are created on this day. If you change the day, upcoming
-      rehearsals on the old day are removed unless someone has already answered or planned something for them.
-      Cancelling is free until two days before a rehearsal (for a Monday rehearsal: until the end of Saturday).</p>
+    <p class="hint">An diesem Tag werden die Proben für die nächsten drei Monate angelegt. Wenn ihr den Tag ändert, werden
+      kommende Proben am alten Tag gelöscht – außer jemand hat schon zu- oder abgesagt oder etwas geplant.
+      Absagen ist bis zwei Tage vor der Probe kostenlos (bei einer Montagsprobe: bis Samstag Ende des Tages).</p>
   </fieldset>
-  <button class="btn primary" type="submit">Save settings</button>
+  <button class="btn primary" type="submit">Einstellungen speichern</button>
 </form>
-<p class="hint" style="margin-top:1.5rem">Settings apply to the whole band. Every member can change them.</p>
+<p class="hint" style="margin-top:1.5rem">Die Einstellungen gelten für die ganze Band. Jedes Mitglied kann sie ändern.</p>
 {% endblock %}

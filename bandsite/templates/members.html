@@ -1,25 +1,25 @@
 {% extends "app_base.html" %}
-{% block title %}Band members · {{ band.name }}{% endblock %}
+{% block title %}Bandmitglieder · {{ band.name }}{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Band members <small>{{ members|length }}</small></h1></div>
+<div class="page-head"><h1>Bandmitglieder <small>{{ members|length }}</small></h1></div>
 
 <section class="food-callout" id="food" aria-labelledby="food-h">
-  <h2 id="food-h">Food duty</h2>
+  <h2 id="food-h">Essensdienst</h2>
   {% if food %}
-  <p>Cancelled too late, so these bring food to the next rehearsal:</p>
+  <p>Zu spät abgesagt – diese Leute bringen zur nächsten Probe Essen mit:</p>
   <ul>
     {% for f in food %}
     <li>
-      <strong>{{ f.name }}</strong> <span class="muted">for {{ f.rehearsal_date.strftime('%a, %d %b') }}</span>
+      <strong>{{ f.name }}</strong> <span class="muted">für die Probe am {{ f.rehearsal_date|datum('%a, %d. %b') }}</span>
       <form method="post" action="{{ url_for('rehearsals.settle_food', duty_id=f.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="btn small" type="submit">Brought it</button>
+        <button class="btn small" type="submit">Hat’s mitgebracht</button>
       </form>
     </li>
     {% endfor %}
   </ul>
   {% else %}
-  <p>Nobody owes food right now. Cancel rehearsals at least two days ahead, and it stays that way.</p>
+  <p>Gerade schuldet niemand Essen. Sagt Proben mindestens zwei Tage vorher ab, dann bleibt das so.</p>
   {% endif %}
 </section>
 
@@ -28,14 +28,14 @@
   <li>
     <div>
       <strong>{{ m.name }}</strong>
-      {% if m.owes %}<span class="tag food">Owes food{% if m.owes|length > 1 %} ×{{ m.owes|length }}{% endif %}</span>{% endif %}
+      {% if m.owes %}<span class="tag food">Schuldet Essen{% if m.owes|length > 1 %} ×{{ m.owes|length }}{% endif %}</span>{% endif %}
     </div>
     <span class="muted">
-      {{ m.instruments|join(', ') or 'No instrument given' }}{% if m.is_admin %} · Admin{% endif %}
-      {% if m.brought %} · brought food {{ m.brought }}×{% endif %}
+      {{ m.instruments|join(', ') or 'Kein Instrument angegeben' }}{% if m.is_admin %} · Admin{% endif %}
+      {% if m.brought %} · hat {{ m.brought }}× Essen mitgebracht{% endif %}
     </span>
   </li>
   {% endfor %}
 </ul>
-<p class="hint" style="margin-top:1.5rem">New members register themselves with the band word.</p>
+<p class="hint" style="margin-top:1.5rem">Neue Mitglieder registrieren sich selbst mit dem Bandwort.</p>
 {% endblock %}

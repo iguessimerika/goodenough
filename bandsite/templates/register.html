@@ -1,15 +1,15 @@
 {% extends "base.html" %}
-{% block title %}Register · {{ band.name }}{% endblock %}
+{% block title %}Registrieren · {{ band.name }}{% endblock %}
 {% block body %}
 <main class="sheet">
-  <h1>Register</h1>
+  <h1>Registrieren</h1>
   {% include "_flashes.html" %}
   <form method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="field">
-      <label for="band_code">Band word</label>
+      <label for="band_code">Bandwort</label>
       <input id="band_code" name="band_code" type="password" autocomplete="off" required>
-      <p class="hint">You get the band word from your band. Without it, nobody can register.</p>
+      <p class="hint">Das Bandwort bekommst du von deiner Band. Ohne kann sich niemand registrieren.</p>
     </div>
     <div class="field">
       <label for="name">Name</label>
@@ -17,30 +17,30 @@
     </div>
     {% if instruments %}
     <fieldset>
-      <legend>Instruments (optional)</legend>
+      <legend>Instrumente (optional)</legend>
       <div class="choices">
         {% for i in instruments %}
         <label><input type="checkbox" name="instruments" value="{{ i.id }}"{% if i.id in v.instrument_ids %} checked{% endif %}><span>{{ i.label }}</span></label>
         {% endfor %}
       </div>
-      <p class="hint">Pick everything you play. You can choose more than one.</p>
+      <p class="hint">Wähl alles aus, was du spielst. Mehrfachauswahl ist möglich.</p>
     </fieldset>
     {% endif %}
     <div class="field">
-      <label for="email">Email</label>
+      <label for="email">E-Mail</label>
       <input id="email" name="email" type="email" autocomplete="email" value="{{ v.email }}" required>
     </div>
     <div class="field">
-      <label for="password">Password</label>
+      <label for="password">Passwort</label>
       <input id="password" name="password" type="password" minlength="8" autocomplete="new-password" required>
-      <p class="hint">At least 8 characters.</p>
+      <p class="hint">Mindestens 8 Zeichen.</p>
     </div>
     <div class="field">
-      <label for="password2">Repeat password</label>
+      <label for="password2">Passwort wiederholen</label>
       <input id="password2" name="password2" type="password" minlength="8" autocomplete="new-password" required>
     </div>
-    <button class="btn primary" type="submit">Create account</button>
+    <button class="btn primary" type="submit">Konto erstellen</button>
   </form>
-  <p class="below">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+  <p class="below">Schon registriert? <a href="{{ url_for('auth.login') }}">Anmelden</a></p>
 </main>
 {% endblock %}

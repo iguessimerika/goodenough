@@ -3,27 +3,27 @@
 {% block content %}
 <div class="page-head">
   <div>
-    <p class="small"><a href="{{ url_for('setlists.index') }}">All setlists</a></p>
+    <p class="small"><a href="{{ url_for('setlists.index') }}">Alle Setlists</a></p>
     <h1>{{ setlist.name }}</h1>
-    <p class="muted" style="margin:.4rem 0 0">{{ setlist.event_date.strftime('%A, %d %B %Y') if setlist.event_date else 'No date yet' }}{% if setlist.pinned_at %} · <span class="pin-badge">Pinned</span>{% if setlist.pinned_by_name %} by {{ setlist.pinned_by_name }}{% endif %}{% endif %}</p>
+    <p class="muted" style="margin:.4rem 0 0">{{ setlist.event_date|datum('%A, %d. %B %Y') if setlist.event_date else 'Noch kein Datum' }}{% if setlist.pinned_at %} · <span class="pin-badge">Angepinnt</span>{% if setlist.pinned_by_name %} von {{ setlist.pinned_by_name }}{% endif %}{% endif %}</p>
   </div>
   <div class="head-actions">
     {% if setlist.document_count %}
-    <a class="btn primary" href="{{ url_for('setlists.sheets', setlist_id=setlist.id) }}">Open all sheet music</a>
-    <a class="btn" href="{{ url_for('setlists.sheets_pdf', setlist_id=setlist.id) }}" title="All sets in one file with the band's notes, for offline use.">Download as one PDF</a>
+    <a class="btn primary" href="{{ url_for('setlists.sheets', setlist_id=setlist.id) }}">Alle Noten öffnen</a>
+    <a class="btn" href="{{ url_for('setlists.sheets_pdf', setlist_id=setlist.id) }}" title="Alle Sets in einer Datei mit den Notizen der Band, für offline.">Als ein PDF herunterladen</a>
     {% endif %}
     <form method="post" action="{{ url_for('setlists.pin', setlist_id=setlist.id) }}" style="display:inline">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {% if setlist.pinned_at %}
-      <button class="btn" type="submit" name="action" value="unpin">Unpin</button>
+      <button class="btn" type="submit" name="action" value="unpin">Lösen</button>
       {% else %}
-      <button class="btn" type="submit" name="action" value="pin" title="Shows this setlist under the menu for every band member">Pin for everyone</button>
+      <button class="btn" type="submit" name="action" value="pin" title="Zeigt diese Setlist für alle Bandmitglieder unter dem Menü">Für alle anpinnen</button>
       {% endif %}
     </form>
-    <a class="btn" href="{{ url_for('setlists.edit', setlist_id=setlist.id) }}">Edit</a>
-    <form method="post" action="{{ url_for('setlists.delete', setlist_id=setlist.id) }}" style="display:inline" onsubmit="return confirm('Permanently delete “{{ setlist.name }}” with all its sets?')">
+    <a class="btn" href="{{ url_for('setlists.edit', setlist_id=setlist.id) }}">Bearbeiten</a>
+    <form method="post" action="{{ url_for('setlists.delete', setlist_id=setlist.id) }}" style="display:inline" onsubmit="return confirm('„{{ setlist.name }}“ mit allen Sets endgültig löschen?')">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button class="btn danger" type="submit">Delete</button>
+      <button class="btn danger" type="submit">Löschen</button>
     </form>
   </div>
 </div>
@@ -35,16 +35,16 @@
   <header class="set-head">
     <h2 id="set-title-{{ one_set.id }}">{{ one_set.name }}</h2>
     {% if one_set.mood %}<span class="tag phase">{{ one_set.mood }}</span>{% endif %}
-    <span class="muted">{{ one_set.songs|length }} song{{ '' if one_set.songs|length == 1 else 's' }}</span>
+    <span class="muted">{{ one_set.songs|length }} {{ 'Lied' if one_set.songs|length == 1 else 'Lieder' }}</span>
     <span class="set-tools">
       {% if one_set.document_count %}
-      <a class="btn small primary" href="{{ url_for('setlists.sheets', setlist_id=setlist.id, set_id=one_set.id) }}">Open sheet music</a>
-      <a class="btn small" href="{{ url_for('setlists.sheets_pdf', setlist_id=setlist.id, set_id=one_set.id) }}" title="All PDFs of this set as one file with the band's notes, for offline use.">Download as one PDF</a>
+      <a class="btn small primary" href="{{ url_for('setlists.sheets', setlist_id=setlist.id, set_id=one_set.id) }}">Noten öffnen</a>
+      <a class="btn small" href="{{ url_for('setlists.sheets_pdf', setlist_id=setlist.id, set_id=one_set.id) }}" title="Alle PDFs dieses Sets in einer Datei mit den Notizen der Band, für offline.">Als ein PDF herunterladen</a>
       {% endif %}
       <form method="post" action="{{ url_for('setlists.move_set', set_id=one_set.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="btn small" type="submit" name="direction" value="up" aria-label="Move {{ one_set.name }} up"{% if loop.first %} disabled{% endif %}>↑</button>
-        <button class="btn small" type="submit" name="direction" value="down" aria-label="Move {{ one_set.name }} down"{% if loop.last %} disabled{% endif %}>↓</button>
+        <button class="btn small" type="submit" name="direction" value="up" aria-label="{{ one_set.name }} nach oben"{% if loop.first %} disabled{% endif %}>↑</button>
+        <button class="btn small" type="submit" name="direction" value="down" aria-label="{{ one_set.name }} nach unten"{% if loop.last %} disabled{% endif %}>↓</button>
       </form>
     </span>
   </header>
@@ -57,80 +57,80 @@
         <a href="{{ url_for('songs.detail', song_id=entry.song_id) }}">{{ entry.title }}</a>
         <span class="muted">{{ entry.artist }}</span>
         {% if entry.capo %}<span class="tag">Capo {{ entry.capo }}</span>{% endif %}
-        {% if not entry.documents %}<span class="tag warn">No sheet music</span>{% elif entry.documents|length > 1 %}<span class="tag">{{ entry.documents|length }} PDFs</span>{% endif %}
+        {% if not entry.documents %}<span class="tag warn">Keine Noten</span>{% elif entry.documents|length > 1 %}<span class="tag">{{ entry.documents|length }} PDFs</span>{% endif %}
       </div>
       <form method="post" class="set-song-tools" action="{{ url_for('setlists.move_song', set_song_id=entry.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="btn small" type="submit" name="direction" value="up" aria-label="Move {{ entry.title }} up"{% if loop.first %} disabled{% endif %}>↑</button>
-        <button class="btn small" type="submit" name="direction" value="down" aria-label="Move {{ entry.title }} down"{% if loop.last %} disabled{% endif %}>↓</button>
-        <button class="btn small danger" type="submit" formaction="{{ url_for('setlists.remove_song', set_song_id=entry.id) }}" aria-label="Remove {{ entry.title }} from {{ one_set.name }}">Remove</button>
+        <button class="btn small" type="submit" name="direction" value="up" aria-label="{{ entry.title }} nach oben"{% if loop.first %} disabled{% endif %}>↑</button>
+        <button class="btn small" type="submit" name="direction" value="down" aria-label="{{ entry.title }} nach unten"{% if loop.last %} disabled{% endif %}>↓</button>
+        <button class="btn small danger" type="submit" formaction="{{ url_for('setlists.remove_song', set_song_id=entry.id) }}" aria-label="{{ entry.title }} aus {{ one_set.name }} entfernen">Entfernen</button>
       </form>
     </li>
     {% endfor %}
   </ol>
   {% else %}
-  <p class="muted">No songs in this set yet.</p>
+  <p class="muted">Noch keine Lieder in diesem Set.</p>
   {% endif %}
 
   {% if one_set.available %}
   <form method="post" action="{{ url_for('setlists.add_song', set_id=one_set.id) }}" class="inline-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label class="sr-only" for="song-{{ one_set.id }}">Song to add to {{ one_set.name }}</label>
+    <label class="sr-only" for="song-{{ one_set.id }}">Lied für {{ one_set.name }}</label>
     <select id="song-{{ one_set.id }}" name="song_id" required>
-      <option value="">Add a song …</option>
+      <option value="">Lied hinzufügen …</option>
       {% for s in one_set.available %}<option value="{{ s.id }}">{{ s.title }} – {{ s.artist }}</option>{% endfor %}
     </select>
-    <button class="btn" type="submit">Add</button>
+    <button class="btn" type="submit">Hinzufügen</button>
   </form>
   {% elif not has_songs %}
-  <p class="hint">There are no songs yet. <a href="{{ url_for('songs.new') }}">Add a song</a> first.</p>
+  <p class="hint">Es gibt noch keine Lieder. <a href="{{ url_for('songs.new') }}">Leg zuerst ein Lied an</a>.</p>
   {% else %}
-  <p class="hint">Every song is already in this set.</p>
+  <p class="hint">Alle Lieder sind schon in diesem Set.</p>
   {% endif %}
 
   <details class="set-settings">
-    <summary>Rename, change mood or delete this set</summary>
+    <summary>Set umbenennen, Stimmung ändern oder löschen</summary>
     <form method="post" action="{{ url_for('setlists.update_set', set_id=one_set.id) }}" class="set-settings-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="field">
-        <label for="set-name-{{ one_set.id }}">Set name</label>
+        <label for="set-name-{{ one_set.id }}">Name des Sets</label>
         <input id="set-name-{{ one_set.id }}" name="name" type="text" maxlength="80" value="{{ one_set.name }}" required>
       </div>
       <div class="field">
-        <label for="set-mood-{{ one_set.id }}">Main mood</label>
+        <label for="set-mood-{{ one_set.id }}">Hauptstimmung</label>
         <select id="set-mood-{{ one_set.id }}" name="mood">
-          <option value="">Not set</option>
+          <option value="">Nicht gesetzt</option>
           {% for m in moods %}<option value="{{ m.id }}"{% if one_set.mood_id == m.id %} selected{% endif %}>{{ m.label }}</option>{% endfor %}
         </select>
       </div>
-      <button class="btn" type="submit">Save set</button>
-      <button class="btn danger" type="submit" formaction="{{ url_for('setlists.delete_set', set_id=one_set.id) }}" onclick="return confirm('Delete “{{ one_set.name }}” with its song list? The songs themselves stay.')">Delete set</button>
+      <button class="btn" type="submit">Set speichern</button>
+      <button class="btn danger" type="submit" formaction="{{ url_for('setlists.delete_set', set_id=one_set.id) }}" onclick="return confirm('„{{ one_set.name }}“ mit seiner Liedliste löschen? Die Lieder selbst bleiben.')">Set löschen</button>
     </form>
   </details>
 </section>
 {% else %}
 <div class="empty">
-  <h2>No sets yet</h2>
-  <p>A set is one block of the show, for example Set 1 and Set 2. Add the first one below, then fill it with songs.</p>
+  <h2>Noch keine Sets</h2>
+  <p>Ein Set ist ein Block des Auftritts, zum Beispiel Set 1 und Set 2. Leg unten das erste an und füll es dann mit Liedern.</p>
 </div>
 {% endfor %}
 
 <section class="add-set" aria-labelledby="add-set-h">
-  <h2 id="add-set-h">Add a set</h2>
+  <h2 id="add-set-h">Set hinzufügen</h2>
   <form method="post" action="{{ url_for('setlists.add_set', setlist_id=setlist.id) }}" class="add-set-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="field">
-      <label for="new-set-name">Set name</label>
+      <label for="new-set-name">Name des Sets</label>
       <input id="new-set-name" name="name" type="text" maxlength="80" value="{{ next_set_name }}" required>
     </div>
     <div class="field">
-      <label for="new-set-mood">Main mood (optional)</label>
+      <label for="new-set-mood">Hauptstimmung (optional)</label>
       <select id="new-set-mood" name="mood">
-        <option value="">Not set</option>
+        <option value="">Nicht gesetzt</option>
         {% for m in moods %}<option value="{{ m.id }}">{{ m.label }}</option>{% endfor %}
       </select>
     </div>
-    <button class="btn primary" type="submit">Add set</button>
+    <button class="btn primary" type="submit">Set hinzufügen</button>
   </form>
 </section>
 {% endblock %}

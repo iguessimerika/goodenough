@@ -21,12 +21,12 @@ def index():
 def new():
     name = request.form.get("name", "").strip()
     if not name or len(name) > 60:
-        flash("Enter a name (60 characters at most).", "error")
+        flash("Gib einen Namen ein (höchstens 60 Zeichen).", "error")
     elif db.keyword_name_exists(name):
-        flash(f"“{name}” already exists.", "error")
+        flash(f"„{name}“ gibt es schon.", "error")
     else:
         db.create_keyword(name)
-        flash(f"Keyword “{name}” created.", "ok")
+        flash(f"Schlüsselwort „{name}“ angelegt.", "ok")
     return redirect(url_for("keywords.index"))
 
 
@@ -34,10 +34,10 @@ def new():
 def delete(keyword_id):
     keyword = db.get_keyword(keyword_id) or abort(404)
     if keyword["is_fixed"]:
-        flash(f"“{keyword['name']}” is needed by the song form and stays.", "error")
+        flash(f"„{keyword['name']}“ wird vom Lied-Formular gebraucht und bleibt.", "error")
     else:
         db.delete_keyword(keyword_id)
-        flash(f"“{keyword['name']}” deleted.", "ok")
+        flash(f"„{keyword['name']}“ gelöscht.", "ok")
     return redirect(url_for("keywords.index"))
 
 
@@ -46,12 +46,12 @@ def add_value(keyword_id):
     keyword = db.get_keyword(keyword_id) or abort(404)
     label = request.form.get("label", "").strip()
     if not label or len(label) > 60:
-        flash("Enter a value (60 characters at most).", "error")
+        flash("Gib einen Wert ein (höchstens 60 Zeichen).", "error")
     elif db.value_exists(keyword_id, label):
-        flash(f"“{label}” already exists under {keyword['name']}.", "error")
+        flash(f"„{label}“ gibt es unter {keyword['name']} schon.", "error")
     else:
         db.add_keyword_value(keyword_id, label)
-        flash(f"“{label}” added to {keyword['name']}.", "ok")
+        flash(f"„{label}“ zu {keyword['name']} hinzugefügt.", "ok")
     return redirect(url_for("keywords.index") + f"#kw-{keyword_id}")
 
 
@@ -59,5 +59,5 @@ def add_value(keyword_id):
 def delete_value(value_id):
     value = db.get_keyword_value(value_id) or abort(404)
     db.delete_keyword_value(value_id)
-    flash(f"“{value['label']}” deleted. Anything that used it (songs, sets, members) no longer has it.", "ok")
+    flash(f"„{value['label']}“ gelöscht. Lieder, Sets und Mitglieder, die den Wert hatten, haben ihn jetzt nicht mehr.", "ok")
     return redirect(url_for("keywords.index") + f"#kw-{value['keyword_id']}")
