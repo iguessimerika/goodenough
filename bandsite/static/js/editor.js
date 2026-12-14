@@ -17,7 +17,8 @@
   try { data = JSON.parse(document.getElementById('annot-data').textContent); } catch (e) { data = null; }
   if (!data || typeof data !== 'object' || typeof data.pages !== 'object' || !data.pages) data = { pages: {} };
 
-  const state = { tool: 'hand', color: '#d62828', zoom: 1, dirty: false, saving: false };
+  const state = { tool: 'pen', color: '#d62828', zoom: 1, dirty: false, saving: false, fingerDraws: false };
+  try { state.fingerDraws = localStorage.getItem('editor.fingerDraws') === '1'; } catch (e) { /* ignore */ }
   const pages = {};
   const history = [];
   let pdf = null;
@@ -25,6 +26,10 @@
   const PEN_WIDTH = 0.0028;
   const MARKER_WIDTH = 0.02;
   const TEXT_SIZE = 0.022;
+  const MIN_ZOOM = 0.5;
+  const MAX_ZOOM = 3;
+  const DRAW_TOOLS = ['pen', 'marker', 'eraser'];
+  const isDrawTool = () => DRAW_TOOLS.includes(state.tool);
 
   function pageData(n) {
     const key = String(n);
@@ -63,21 +68,29 @@
         x.setAttribute('aria-pressed', String(x === b)));
     }));
 
-  document.getElementById('ed-undo').addEventListener('click', undo);
-  document.getElementById('ed-zoom-in').addEventListener('click', () => zoom(0.15));
-  document.getElementById('ed-zoom-out').addEventListener('click', () => zoom(-0.15));
-  saveButton.addEventListener('click', save);
-
-  function zoom(step) {
-    state.zoom = Math.min(2.5, Math.max(0.5, Math.round((state.zoom + step) * 100) / 100));
-    renderAll();
+  const fingerButton = document.getElementById('ed-finger');
+  function setFingerDraws(on) {
+    state.fingerDraws = on;
+    root.dataset.finger = on ? 'draw' : 'scroll';
+    fingerButton.setAttribute('aria-pressed', String(on));
+    try { localStorage.setItem('editor.fingerDraws', on ? '1' : '0'); } catch (e) { /* ignore */ }
   }
+  fingerButton.addEventListener('click', () => setFingerDraws(!state.fingerDraws));
+  setFingerDraws(state.fingerDraws);
+  setTool(state.tool);
+
+  const viewCenter = () => [window.innerWidth / 2, window.innerHeight / 2];
+  document.getElementById('ed-undo').addEventListener('click', undo);
+  document.getElementById('ed-zoom-in').addEventListener('click', () => zoomTo(state.zoom + 0.15, ...viewCenter()));
+  document.getElementById('ed-zoom-out').addEventListener('click', () => zoomTo(state.zoom - 0.15, ...viewCenter()));
+  saveButton.addEventListener('click', save);
 
   // ---------------------------------------------------------------- pages
 
-  function createPage(n) {
+  function createPage(n, page) {
     const frame = document.createElement('div');
     frame.className = 'page';
+    frame.dataset.page = String(n);
     const pdfCanvas = document.createElement('canvas');
     const ink = document.createElement('canvas');
     ink.className = 'ink';
@@ -85,23 +98,24 @@
     textLayer.className = 'text-layer';
     frame.append(pdfCanvas, ink, textLayer);
     pagesEl.append(frame);
-    pages[n] = { frame, pdfCanvas, ink, textLayer, w: 0, h: 0, dpr: 1, task: null };
-    bindDrawing(n);
+    pages[n] = { page, frame, pdfCanvas, ink, textLayer, w: 0, h: 0, dpr: 1, task: null, viewport: null };
     bindText(n);
   }
 
-  async function renderPage(n) {
+  // Sets the size of a page right away (so scroll positions can be restored) and redraws the ink.
+  function layoutPage(n) {
     const p = pages[n];
-    const page = await pdf.getPage(n);
-    const base = page.getViewport({ scale: 1 });
+    const base = p.page.getViewport({ scale: 1 });
     const available = Math.max(280, pagesEl.clientWidth - 24);
     const cssScale = (available / base.width) * state.zoom;
     const dpr = window.devicePixelRatio || 1;
-    const viewport = page.getViewport({ scale: cssScale * dpr });
+    const viewport = p.page.getViewport({ scale: cssScale * dpr });
     p.dpr = dpr;
+    p.viewport = viewport;
     p.w = viewport.width / dpr;
     p.h = viewport.height / dpr;
 
+    if (p.task) { try { p.task.cancel(); } catch (e) { /* ignore */ } p.task = null; }
     for (const c of [p.pdfCanvas, p.ink]) {
       c.width = Math.round(viewport.width);
       c.height = Math.round(viewport.height);
@@ -110,22 +124,93 @@
     }
     p.frame.style.width = p.w + 'px';
     p.frame.style.height = p.h + 'px';
-
-    if (p.task) { try { p.task.cancel(); } catch (e) { /* ignore */ } }
-    p.task = page.render({ canvasContext: p.pdfCanvas.getContext('2d'), viewport });
-    try {
-      await p.task.promise;
-    } catch (e) {
-      if (!e || e.name !== 'RenderingCancelledException') throw e;
-      return;
-    }
     drawInk(n);
     buildNotes(n);
   }
 
-  async function renderAll() {
-    for (const n of Object.keys(pages)) await renderPage(Number(n));
+  async function paintPage(n) {
+    const p = pages[n];
+    p.task = p.page.render({ canvasContext: p.pdfCanvas.getContext('2d'), viewport: p.viewport });
+    try {
+      await p.task.promise;
+    } catch (e) {
+      if (!e || e.name !== 'RenderingCancelledException') throw e;
+    }
   }
+
+  let renderGeneration = 0;
+  async function renderAll(afterLayout) {
+    const generation = ++renderGeneration;
+    for (const n of Object.keys(pages)) layoutPage(Number(n));
+    if (afterLayout) afterLayout();
+    for (const n of Object.keys(pages)) {
+      if (generation !== renderGeneration) return;
+      await paintPage(Number(n));
+    }
+  }
+
+  // ---------------------------------------------------------------- zoom
+
+  // Remembers which spot of which page sits at (x, y) on screen, so it can be put back after zooming.
+  function anchorAt(x, y) {
+    let best = null;
+    let bestDistance = Infinity;
+    for (const p of Object.values(pages)) {
+      const r = p.frame.getBoundingClientRect();
+      const distance = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+      if (distance < bestDistance) { best = { frame: p.frame, r }; bestDistance = distance; }
+    }
+    if (!best) return null;
+    return { frame: best.frame, fx: (x - best.r.left) / best.r.width, fy: (y - best.r.top) / best.r.height };
+  }
+
+  // Zooms so that the spot under (x, y) ends up under (toX, toY) – by default it stays where it is.
+  function zoomTo(value, x, y, toX = x, toY = y) {
+    const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(value * 100) / 100));
+    if (next === state.zoom) { window.scrollBy(x - toX, y - toY); return; }
+    const anchor = anchorAt(x, y);
+    state.zoom = next;
+    renderAll(() => {
+      if (!anchor) return;
+      const r = anchor.frame.getBoundingClientRect();
+      window.scrollBy(r.left + anchor.fx * r.width - toX, r.top + anchor.fy * r.height - toY);
+    });
+  }
+
+  // While pinching, the pages are only scaled with CSS; the sharp re-render happens when the fingers let go.
+  // Call before the preview starts (while the pages are not transformed yet).
+  function previewOrigin(x, y) {
+    const r = pagesEl.getBoundingClientRect();
+    return (x - r.left) + 'px ' + (y - r.top) + 'px';
+  }
+  function previewZoom(origin, ratio, dx = 0, dy = 0) {
+    pagesEl.style.transformOrigin = origin;
+    pagesEl.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + ratio + ')';
+  }
+  function clearPreview() {
+    pagesEl.style.transform = '';
+    pagesEl.style.transformOrigin = '';
+  }
+  const clampRatio = (ratio) => Math.min(MAX_ZOOM / state.zoom, Math.max(MIN_ZOOM / state.zoom, ratio));
+
+  // Ctrl + mouse wheel (and pinching on a laptop touchpad, which browsers report the same way) zooms the sheet.
+  let wheelZoom = null;
+  window.addEventListener('wheel', (e) => {
+    stopInertia();
+    if (!e.ctrlKey || !pdf) return;
+    e.preventDefault();
+    if (!wheelZoom) wheelZoom = { ratio: 1, x: e.clientX, y: e.clientY, origin: previewOrigin(e.clientX, e.clientY), timer: null };
+    const step = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    wheelZoom.ratio = clampRatio(wheelZoom.ratio * Math.exp(-step * 0.002));
+    previewZoom(wheelZoom.origin, wheelZoom.ratio);
+    clearTimeout(wheelZoom.timer);
+    wheelZoom.timer = setTimeout(() => {
+      const { ratio, x, y } = wheelZoom;
+      wheelZoom = null;
+      clearPreview();
+      zoomTo(state.zoom * ratio, x, y);
+    }, 180);
+  }, { passive: false });
 
   // ---------------------------------------------------------------- drawing
 
@@ -203,52 +288,176 @@
     }
   }
 
-  function bindDrawing(n) {
+  // ---------------------------------------------------------------- input
+  // Pen and mouse draw. Fingers scroll (one finger) and zoom (two fingers), so on a tablet you can
+  // write with the pen and move the sheet with your hand without switching tools. With
+  // "Mit Finger zeichnen" switched on, one finger draws too and two fingers still scroll and zoom.
+
+  const touches = new Map(); // finger pointerId -> { x, y }
+  let stroke = null;         // the line (or eraser drag) in progress
+  let pan = null;            // one-finger scrolling
+  let pinch = null;          // two-finger scrolling + zooming
+  let inertiaFrame = 0;
+
+  function startStroke(e, n, byTouch) {
     const canvas = pages[n].ink;
-    let current = null;
-    let erasing = false;
-
-    canvas.addEventListener('pointerdown', (e) => {
-      const tool = state.tool;
-      if (tool !== 'pen' && tool !== 'marker' && tool !== 'eraser') return;
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      e.preventDefault();
-      canvas.setPointerCapture(e.pointerId);
-      const pt = pointFrom(e, canvas);
-      if (tool === 'eraser') { erasing = true; erase(n, pt); return; }
-      current = {
-        tool,
-        color: state.color,
-        width: tool === 'marker' ? MARKER_WIDTH : PEN_WIDTH,
-        points: [pt],
-      };
-      pageData(n).strokes.push(current);
-      drawInk(n);
-    });
-
-    canvas.addEventListener('pointermove', (e) => {
-      if (state.tool === 'eraser') { if (erasing) erase(n, pointFrom(e, canvas)); return; }
-      if (!current) return;
-      current.points.push(pointFrom(e, canvas));
-      drawInk(n);
-    });
-
-    const finish = () => {
-      if (current) {
-        history.push({ n, kind: 'stroke', obj: current });
-        markDirty();
-        current = null;
-      }
-      erasing = false;
+    e.preventDefault();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    const pt = pointFrom(e, canvas);
+    stroke = { id: e.pointerId, n, canvas, byTouch, current: null };
+    if (state.tool === 'eraser') { erase(n, pt); return; }
+    stroke.current = {
+      tool: state.tool,
+      color: state.color,
+      width: state.tool === 'marker' ? MARKER_WIDTH : PEN_WIDTH,
+      points: [pt],
     };
-    canvas.addEventListener('pointerup', finish);
-    canvas.addEventListener('pointercancel', finish);
-
-    // iPad/Android: a long press with the pen must not start a text selection or the copy menu.
-    const drawing = () => state.tool === 'pen' || state.tool === 'marker' || state.tool === 'eraser';
-    canvas.addEventListener('touchstart', (e) => { if (drawing()) e.preventDefault(); }, { passive: false });
-    canvas.addEventListener('contextmenu', (e) => { if (drawing()) e.preventDefault(); });
+    pageData(n).strokes.push(stroke.current);
+    drawInk(n);
   }
+
+  function moveStroke(e) {
+    const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    const list = events.length ? events : [e];
+    if (!stroke.current) {
+      for (const ev of list) erase(stroke.n, pointFrom(ev, stroke.canvas));
+      return;
+    }
+    for (const ev of list) stroke.current.points.push(pointFrom(ev, stroke.canvas));
+    drawInk(stroke.n);
+  }
+
+  function finishStroke() {
+    if (stroke.current) {
+      history.push({ n: stroke.n, kind: 'stroke', obj: stroke.current });
+      markDirty();
+    }
+    stroke = null;
+  }
+
+  // A second finger landed: the first finger was not drawing after all.
+  function dropStroke() {
+    if (stroke.current) {
+      const list = pageData(stroke.n).strokes;
+      const i = list.indexOf(stroke.current);
+      if (i >= 0) list.splice(i, 1);
+      drawInk(stroke.n);
+    }
+    stroke = null;
+  }
+
+  function stopInertia() {
+    if (inertiaFrame) cancelAnimationFrame(inertiaFrame);
+    inertiaFrame = 0;
+  }
+
+  function glide(vx, vy) {
+    let last = performance.now();
+    const step = (now) => {
+      const dt = Math.min(40, now - last);
+      last = now;
+      window.scrollBy(-vx * dt, -vy * dt);
+      const decay = Math.pow(0.95, dt / 16);
+      vx *= decay;
+      vy *= decay;
+      inertiaFrame = Math.hypot(vx, vy) > 0.03 ? requestAnimationFrame(step) : 0;
+    };
+    inertiaFrame = requestAnimationFrame(step);
+  }
+
+  function fingerPair() {
+    const [a, b] = [...touches.values()];
+    return { a, b, d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }
+
+  root.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.ed-bar')) return;
+    stopInertia();
+    const frame = e.target.closest('.page');
+    const n = frame ? Number(frame.dataset.page) : null;
+    const onInk = e.target.classList.contains('ink');
+
+    if (e.pointerType !== 'touch') {
+      // Pen or mouse: draws. A palm resting on the screen is ignored while the pen writes.
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (!isDrawTool() || !onInk || stroke) return;
+      touches.clear();
+      pan = null;
+      if (pinch) { pinch = null; clearPreview(); }
+      startStroke(e, n, false);
+      return;
+    }
+
+    if (stroke && !stroke.byTouch) return; // palm while the pen is writing
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (touches.size === 1) {
+      if (state.fingerDraws && isDrawTool() && onInk) { startStroke(e, n, true); return; }
+      if (state.tool === 'text' && e.target.closest('.note')) return; // place the cursor in a note
+      pan = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), vx: 0, vy: 0 };
+    } else if (touches.size === 2) {
+      if (stroke && stroke.byTouch) dropStroke();
+      pan = null;
+      const f = fingerPair();
+      pinch = { d0: f.d, x0: f.x, y0: f.y, ratio: 1, x: f.x, y: f.y, origin: previewOrigin(f.x, f.y) };
+    }
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (stroke && e.pointerId === stroke.id) { moveStroke(e); return; }
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pinch && touches.size >= 2) {
+      const f = fingerPair();
+      pinch.ratio = clampRatio(f.d / pinch.d0);
+      pinch.x = f.x;
+      pinch.y = f.y;
+      previewZoom(pinch.origin, pinch.ratio, f.x - pinch.x0, f.y - pinch.y0);
+    } else if (pan && pan.id === e.pointerId) {
+      const now = performance.now();
+      const dx = e.clientX - pan.x;
+      const dy = e.clientY - pan.y;
+      const dt = Math.max(8, now - pan.t);
+      const limit = (v) => Math.max(-4, Math.min(4, v)); // px per ms
+      window.scrollBy(-dx, -dy);
+      pan.vx = limit(pan.vx * 0.6 + (dx / dt) * 0.4);
+      pan.vy = limit(pan.vy * 0.6 + (dy / dt) * 0.4);
+      pan.x = e.clientX;
+      pan.y = e.clientY;
+      pan.t = now;
+    }
+  });
+
+  function pointerEnd(e) {
+    const wasTouch = touches.delete(e.pointerId);
+    if (stroke && e.pointerId === stroke.id) { finishStroke(); return; }
+    if (!wasTouch) return;
+
+    if (pinch) {
+      if (touches.size >= 2) return;
+      const { ratio, x0, y0, x, y } = pinch;
+      pinch = null;
+      clearPreview();
+      if (Math.abs(ratio - 1) > 0.03) zoomTo(state.zoom * ratio, x0, y0, x, y);
+      else window.scrollBy(x0 - x, y0 - y);
+      // the finger still down only scrolls once it is lifted and put down again
+    } else if (pan && pan.id === e.pointerId) {
+      const recent = performance.now() - pan.t < 60;
+      if (e.type === 'pointerup' && recent && Math.hypot(pan.vx, pan.vy) > 0.15) glide(pan.vx, pan.vy);
+      pan = null;
+    }
+  }
+  window.addEventListener('pointerup', pointerEnd);
+  window.addEventListener('pointercancel', pointerEnd);
+
+  // iPad/Android: a long press with the pen must not start a text selection, the magnifier or the copy menu.
+  root.addEventListener('touchstart', (e) => {
+    if (isDrawTool() && e.target.classList && e.target.classList.contains('ink')) e.preventDefault();
+  }, { passive: false });
+  root.addEventListener('contextmenu', (e) => {
+    if (isDrawTool() && !e.target.closest('.ed-bar')) e.preventDefault();
+  });
 
   // ---------------------------------------------------------------- text notes
 
@@ -400,7 +609,7 @@
       return;
     }
     messageEl.hidden = true;
-    for (let n = 1; n <= pdf.numPages; n++) createPage(n);
+    for (let n = 1; n <= pdf.numPages; n++) createPage(n, await pdf.getPage(n));
     await renderAll();
   }
 

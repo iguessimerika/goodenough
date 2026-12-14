@@ -287,12 +287,15 @@ body.editor-page { background: #0c0c0b; }
 .swatch { width: 2rem; height: 2rem; border-radius: 50%; border: 3px solid transparent; cursor: pointer; padding: 0; }
 .swatch[aria-pressed=true] { border-color: var(--chalk); box-shadow: 0 0 0 2px var(--signal); }
 #ed-status { font-size: .9rem; margin-left: auto; font-family: var(--mono); }
-.ed-pages { max-width: 1100px; margin: 0 auto; padding: 1rem 12px 4rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+/* Touch gestures on the sheet are handled in editor.js: fingers scroll and zoom, pen and mouse draw */
+#editor { min-height: 100vh; touch-action: none; }
+.ed-pages { max-width: 1100px; margin: 0 auto; padding: 1rem 12px 4rem; display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; }
+.ed-pages .page { margin-inline: auto; } /* centred, but a zoomed-in page can still be scrolled to its left edge */
 .ed-message { color: var(--chalk); text-align: center; padding: 3rem 1rem; }
 .page { position: relative; background: #fff; box-shadow: 0 2px 14px rgba(0, 0, 0, .5); }
 .page canvas { display: block; }
-.page .ink { position: absolute; left: 0; top: 0; touch-action: auto; }
-#editor[data-tool=pen] .ink, #editor[data-tool=marker] .ink, #editor[data-tool=eraser] .ink { touch-action: none; cursor: crosshair; }
+.page .ink { position: absolute; left: 0; top: 0; }
+#editor[data-tool=pen] .ink, #editor[data-tool=marker] .ink, #editor[data-tool=eraser] .ink { cursor: crosshair; }
 .text-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 #editor[data-tool=text] .text-layer { pointer-events: auto; cursor: text; }
 .note { position: absolute; min-width: 1.2em; min-height: 1.3em; line-height: 1.25; white-space: pre-wrap; outline: none; pointer-events: none; padding: 0 2px; font-family: var(--font); font-weight: 600; }
