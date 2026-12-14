@@ -41,18 +41,18 @@ def _read_setlist_form(form):
     raw_date = form.get("event_date", "").strip()
 
     if not name:
-        errors.append("Enter a name for the setlist.")
+        errors.append("Gib der Setlist einen Namen.")
     elif len(name) > 120:
-        errors.append("The name can have 120 characters at most.")
+        errors.append("Der Name darf höchstens 120 Zeichen haben.")
     if len(information) > 5000:
-        errors.append("The information can have 5000 characters at most.")
+        errors.append("Die Infos dürfen höchstens 5000 Zeichen haben.")
 
     event_date = None
     if raw_date:
         try:
             event_date = date.fromisoformat(raw_date)
         except ValueError:
-            errors.append("That date isn't valid.")
+            errors.append("Das Datum ist ungültig.")
 
     return {"name": name, "event_date": event_date, "information": information}, errors
 
@@ -74,7 +74,7 @@ def new():
                 flash(error, "error")
         else:
             setlist_id = db.create_setlist(values["name"], values["event_date"], values["information"], current_user.id)
-            flash("Setlist created. Add the first set below.", "ok")
+            flash("Setlist angelegt. Füg unten das erste Set hinzu.", "ok")
             return _to_set_anchor(setlist_id)
     return render_template("setlists/form.html", setlist=None, v=values)
 
@@ -106,7 +106,7 @@ def edit(setlist_id):
                 flash(error, "error")
         else:
             db.update_setlist(setlist_id, values["name"], values["event_date"], values["information"])
-            flash("Changes saved.", "ok")
+            flash("Änderungen gespeichert.", "ok")
             return _to_set_anchor(setlist_id)
     return render_template("setlists/form.html", setlist=setlist, v=values)
 
@@ -115,7 +115,7 @@ def edit(setlist_id):
 def delete(setlist_id):
     setlist = db.get_setlist(setlist_id) or abort(404)
     db.delete_setlist(setlist_id)
-    flash(f"“{setlist['name']}” deleted.", "ok")
+    flash(f"„{setlist['name']}“ gelöscht.", "ok")
     return redirect(url_for("setlists.index"))
 
 
@@ -124,10 +124,10 @@ def pin(setlist_id):
     setlist = db.get_setlist(setlist_id) or abort(404)
     if request.form.get("action") == "unpin":
         db.unpin_setlist(setlist_id)
-        flash(f"“{setlist['name']}” is no longer pinned.", "ok")
+        flash(f"„{setlist['name']}“ ist nicht mehr angepinnt.", "ok")
     else:
         db.pin_setlist(setlist_id, current_user.id)
-        flash(f"“{setlist['name']}” is pinned for the whole band.", "ok")
+        flash(f"„{setlist['name']}“ ist für die ganze Band angepinnt.", "ok")
     if request.form.get("back") == "index":
         return redirect(url_for("setlists.index"))
     return _to_set_anchor(setlist_id)
@@ -140,11 +140,11 @@ def add_set(setlist_id):
     db.get_setlist(setlist_id) or abort(404)
     name = request.form.get("name", "").strip()
     if not name or len(name) > 80:
-        flash("Enter a set name (80 characters at most).", "error")
+        flash("Gib einen Namen für das Set ein (höchstens 80 Zeichen).", "error")
         return _to_set_anchor(setlist_id)
     mood_id = _pick_mood(request.form.get("mood"), _mood_choices())
     set_id = db.create_set(setlist_id, name, mood_id)
-    flash(f"“{name}” added.", "ok")
+    flash(f"„{name}“ hinzugefügt.", "ok")
     return _to_set_anchor(setlist_id, set_id)
 
 
@@ -153,10 +153,10 @@ def update_set(set_id):
     one_set = db.get_set(set_id) or abort(404)
     name = request.form.get("name", "").strip()
     if not name or len(name) > 80:
-        flash("Enter a set name (80 characters at most).", "error")
+        flash("Gib einen Namen für das Set ein (höchstens 80 Zeichen).", "error")
     else:
         db.update_set(set_id, name, _pick_mood(request.form.get("mood"), _mood_choices()))
-        flash("Set updated.", "ok")
+        flash("Set aktualisiert.", "ok")
     return _to_set_anchor(one_set["setlist_id"], set_id)
 
 
@@ -164,7 +164,7 @@ def update_set(set_id):
 def delete_set(set_id):
     one_set = db.get_set(set_id) or abort(404)
     db.delete_set(set_id)
-    flash(f"“{one_set['name']}” deleted.", "ok")
+    flash(f"„{one_set['name']}“ gelöscht.", "ok")
     return _to_set_anchor(one_set["setlist_id"])
 
 
@@ -182,12 +182,12 @@ def add_song(set_id):
     one_set = db.get_set(set_id) or abort(404)
     raw = request.form.get("song_id", "")
     if not raw.isdigit() or not db.song_exists(int(raw)):
-        flash("Choose a song to add.", "error")
+        flash("Wähl ein Lied aus.", "error")
     else:
         try:
             db.add_song_to_set(set_id, int(raw))
         except mysql.connector.IntegrityError:
-            flash("That song is already in this set.", "error")
+            flash("Das Lied ist schon in diesem Set.", "error")
     return _to_set_anchor(one_set["setlist_id"], set_id)
 
 
@@ -324,7 +324,7 @@ def sheets_pdf(setlist_id, set_id=None):
             bookmarks.append((one_set["name"], song_marks))
 
     if len(writer.pages) == 0:
-        flash("There is no sheet music in this set yet.", "error")
+        flash("In diesem Set gibt es noch keine Noten.", "error")
         return _to_set_anchor(setlist_id, set_id)
 
     for set_name, song_marks in bookmarks:
@@ -332,9 +332,9 @@ def sheets_pdf(setlist_id, set_id=None):
         for label, page in song_marks:
             writer.add_outline_item(label, page, parent=parent)
     if skipped:
-        flash("These PDFs couldn't be read and are missing from the download: " + ", ".join(skipped), "error")
+        flash("Diese PDFs konnten nicht gelesen werden und fehlen im Download: " + ", ".join(skipped), "error")
     if without_notes:
-        flash("The notes couldn't be added to: " + ", ".join(without_notes), "error")
+        flash("Die Notizen konnten nicht eingefügt werden bei: " + ", ".join(without_notes), "error")
 
     output = BytesIO()
     writer.write(output)

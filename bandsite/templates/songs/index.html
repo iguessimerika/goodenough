@@ -1,35 +1,35 @@
 {% extends "app_base.html" %}
-{% block title %}Songs · {{ band.name }}{% endblock %}
+{% block title %}Lieder · {{ band.name }}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>Songs <small>{{ songs|length }}{% if filtered %} found{% endif %}</small></h1>
-  <a class="btn primary" href="{{ url_for('songs.new') }}">New song</a>
+  <h1>Lieder <small>{{ songs|length }}{% if filtered %} gefunden{% endif %}</small></h1>
+  <a class="btn primary" href="{{ url_for('songs.new') }}">Neues Lied</a>
 </div>
 
 <form class="filters" method="get" role="search">
-  <label class="sr-only" for="q">Title or artist</label>
-  <input id="q" type="search" name="q" value="{{ q }}" placeholder="Search title or artist">
+  <label class="sr-only" for="q">Titel oder Interpret</label>
+  <input id="q" type="search" name="q" value="{{ q }}" placeholder="Titel oder Interpret suchen">
   <label class="sr-only" for="f-phase">Phase</label>
   <select id="f-phase" name="phase">
-    <option value="">All phases</option>
+    <option value="">Alle Phasen</option>
     {% for p in phases %}<option value="{{ p.id }}"{% if phase_id == p.id %} selected{% endif %}>{{ p.label }}</option>{% endfor %}
   </select>
-  <label class="sr-only" for="f-mood">Mood</label>
+  <label class="sr-only" for="f-mood">Stimmung</label>
   <select id="f-mood" name="mood">
-    <option value="">All moods</option>
+    <option value="">Alle Stimmungen</option>
     {% for m in moods %}<option value="{{ m.id }}"{% if mood_id == m.id %} selected{% endif %}>{{ m.label }}</option>{% endfor %}
   </select>
   <span>
-    <button class="btn" type="submit">Filter</button>
-    {% if filtered %}<a href="{{ url_for('songs.index') }}">Reset</a>{% endif %}
+    <button class="btn" type="submit">Filtern</button>
+    {% if filtered %}<a href="{{ url_for('songs.index') }}">Zurücksetzen</a>{% endif %}
   </span>
 </form>
 
 {% if songs %}
 {% if members %}
 <div class="bulk-toolbar">
-  <label class="bulk-check"><input type="checkbox" id="bulk-all"> <span>Select all</span></label>
-  <span class="hint">Tick songs to add a singer to several songs at once.</span>
+  <label class="bulk-check"><input type="checkbox" id="bulk-all"> <span>Alle auswählen</span></label>
+  <span class="hint">Hak Lieder an, um mehreren Liedern auf einmal eine Stimme zuzuordnen.</span>
 </div>
 {% endif %}
 <ul class="song-list">
@@ -37,23 +37,23 @@
   <li class="song-row{% if members %} selectable{% endif %}">
     {% if members %}
     <label class="bulk-check">
-      <span class="sr-only">Select {{ s.title }}</span>
+      <span class="sr-only">{{ s.title }} auswählen</span>
       <input type="checkbox" name="song_ids" value="{{ s.id }}" form="bulk-form">
     </label>
     {% endif %}
     <div>
       <h2><a href="{{ url_for('songs.detail', song_id=s.id) }}">{{ s.title }}</a></h2>
-      <p class="by">{{ s.artist }}{% if s.singers %} · Vocals: {{ s.singers|map(attribute='name')|join(', ') }}{% endif %}</p>
+      <p class="by">{{ s.artist }}{% if s.singers %} · Gesang: {{ s.singers|map(attribute='name')|join(', ') }}{% endif %}</p>
       <div class="tags">
         {% if s.phase %}<span class="tag phase">{{ s.phase }}</span>{% endif %}
         {% if s.mood %}<span class="tag">{{ s.mood }}</span>{% endif %}
         {% if s.capo %}<span class="tag">Capo {{ s.capo }}</span>{% endif %}
-        {% if s.document_count %}<span class="tag">{{ s.document_count }} sheet{{ '' if s.document_count == 1 else 's' }}</span>{% endif %}
+        {% if s.document_count %}<span class="tag">{{ s.document_count }} Noten-PDF{{ '' if s.document_count == 1 else 's' }}</span>{% endif %}
       </div>
     </div>
     <div>
       {% if s.youtube_id %}
-      <button type="button" class="btn small" data-video="{{ s.youtube_id }}" data-title="{{ s.title }}">Play video</button>
+      <button type="button" class="btn small" data-video="{{ s.youtube_id }}" data-title="{{ s.title }}">Video abspielen</button>
       {% endif %}
     </div>
   </li>
@@ -67,7 +67,7 @@
   <input type="hidden" name="phase" value="{{ phase_id or '' }}">
   <input type="hidden" name="mood" value="{{ mood_id or '' }}">
   <fieldset>
-    <legend><span id="bulk-count">Selected songs</span> · Singer</legend>
+    <legend><span id="bulk-count">Ausgewählte Lieder</span> · Gesang</legend>
     <div class="choices">
       {% for m in members %}
       <label><input type="checkbox" name="singers" value="{{ m.id }}"><span>{{ m.name }}</span></label>
@@ -75,32 +75,32 @@
     </div>
   </fieldset>
   <div class="bulk-actions">
-    <button class="btn primary" type="submit" name="action" value="add">Add singer</button>
-    <button class="btn" type="submit" name="action" value="remove">Remove singer</button>
-    <button class="btn small" type="button" id="bulk-clear">Clear selection</button>
+    <button class="btn primary" type="submit" name="action" value="add">Stimme hinzufügen</button>
+    <button class="btn" type="submit" name="action" value="remove">Stimme entfernen</button>
+    <button class="btn small" type="button" id="bulk-clear">Auswahl aufheben</button>
   </div>
 </form>
 <script src="{{ url_for('static', filename='js/bulk-singers.js') }}"></script>
 {% endif %}
 {% elif filtered %}
 <div class="empty">
-  <h2>Nothing found</h2>
-  <p>No song matches this filter. Change the search or <a href="{{ url_for('songs.index') }}">show all songs</a>.</p>
+  <h2>Nichts gefunden</h2>
+  <p>Kein Lied passt zu diesem Filter. Ändere die Suche oder <a href="{{ url_for('songs.index') }}">zeig alle Lieder</a>.</p>
 </div>
 {% else %}
 <div class="empty">
-  <h2>No songs yet</h2>
-  <p>Add your first song with its artist, capo, video and sheet music.</p>
-  <a class="btn primary" href="{{ url_for('songs.new') }}">Add the first song</a>
+  <h2>Noch keine Lieder</h2>
+  <p>Leg euer erstes Lied an – mit Interpret, Capo, Video und Noten.</p>
+  <a class="btn primary" href="{{ url_for('songs.new') }}">Erstes Lied anlegen</a>
 </div>
 {% endif %}
 
 <dialog id="video-dialog" aria-labelledby="video-title">
   <div class="dialog-head">
     <span id="video-title"></span>
-    <button type="button" class="btn small" id="video-close">Close</button>
+    <button type="button" class="btn small" id="video-close">Schließen</button>
   </div>
-  <div class="video-frame"><iframe id="video-frame" title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+  <div class="video-frame"><iframe id="video-frame" title="YouTube-Video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
 </dialog>
 <script src="{{ url_for('static', filename='js/video-dialog.js') }}"></script>
 {% endblock %}

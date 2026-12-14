@@ -24,7 +24,7 @@ def login():
             login_user(member, remember=bool(request.form.get("remember")))
             target = request.args.get("next")
             return redirect(target if is_safe_redirect(target) else url_for("songs.index"))
-        flash("Email or password is wrong.", "error")
+        flash("E-Mail oder Passwort ist falsch.", "error")
     return render_template("login.html")
 
 
@@ -34,7 +34,7 @@ def register():
         return redirect(url_for("songs.index"))
     band_code = current_app.config["BAND_CODE"]
     if not band_code:
-        flash("Registration isn't enabled yet. Set the BAND_CODE variable.", "error")
+        flash("Die Registrierung ist noch nicht freigeschaltet. Setz die Variable BAND_CODE.", "error")
         return redirect(url_for("auth.login"))
 
     instruments = db.list_values(db.INSTRUMENT)
@@ -51,17 +51,17 @@ def register():
         code = request.form.get("band_code", "").strip()
         errors = []
         if not hmac.compare_digest(code.encode(), band_code.encode()):
-            errors.append("The band word is wrong.")
+            errors.append("Das Bandwort ist falsch.")
         if not values["name"] or len(values["name"]) > 80:
-            errors.append("Enter a name (80 characters at most).")
+            errors.append("Gib einen Namen ein (höchstens 80 Zeichen).")
         if "@" not in values["email"] or len(values["email"]) > 255:
-            errors.append("Enter a valid email address.")
+            errors.append("Gib eine gültige E-Mail-Adresse ein.")
         if len(password) < 8:
-            errors.append("The password needs at least 8 characters.")
+            errors.append("Das Passwort braucht mindestens 8 Zeichen.")
         if password != request.form.get("password2", ""):
-            errors.append("The two passwords don't match.")
+            errors.append("Die beiden Passwörter stimmen nicht überein.")
         if not errors and db.get_member_by_email(values["email"]):
-            errors.append("There is already an account with this email address.")
+            errors.append("Mit dieser E-Mail-Adresse gibt es schon ein Konto.")
 
         if not errors:
             try:
@@ -73,11 +73,11 @@ def register():
                     instrument_ids=values["instrument_ids"],
                 )
             except mysql.connector.IntegrityError:
-                errors.append("There is already an account with this email address.")
+                errors.append("Mit dieser E-Mail-Adresse gibt es schon ein Konto.")
             else:
                 member = Member(db.get_member(member_id))
                 login_user(member)
-                flash(f"Welcome to the band, {member.name}!", "ok")
+                flash(f"Willkommen in der Band, {member.name}!", "ok")
                 return redirect(url_for("songs.index"))
         for error in errors:
             flash(error, "error")
@@ -88,5 +88,5 @@ def register():
 @login_required
 def logout():
     logout_user()
-    flash("You're signed out.", "ok")
+    flash("Du bist abgemeldet.", "ok")
     return redirect(url_for("main.landing"))

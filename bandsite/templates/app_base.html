@@ -1,38 +1,38 @@
 {% extends "base.html" %}
 {% block body %}
 {% set tabs = [
-  ('Song', 'songs.index', 'songs.'),
+  ('Lied', 'songs.index', 'songs.'),
   ('Setlist', 'setlists.index', 'setlists.'),
-  ('Rehearsal', 'rehearsals.index', 'rehearsals.'),
-  ('Band member', 'main.members', 'main.members'),
-  ('Questionnaire', 'main.questionnaire', 'main.questionnaire'),
-  ('Keywords', 'keywords.index', 'keywords.'),
+  ('Probe', 'rehearsals.index', 'rehearsals.'),
+  ('Bandmitglied', 'main.members', 'main.members'),
+  ('Fragebogen', 'main.questionnaire', 'main.questionnaire'),
+  ('Schlüsselwörter', 'keywords.index', 'keywords.'),
 ] %}
 <header class="topbar">
-  <a class="brand" href="{{ url_for('main.landing') }}" aria-label="Back to the home page">{{ band.name }}</a>
-  <nav class="tabs" aria-label="Main menu">
+  <a class="brand" href="{{ url_for('main.landing') }}" aria-label="Zurück zur Startseite">{{ band.name }}</a>
+  <nav class="tabs" aria-label="Hauptmenü">
     {% for label, target, prefix in tabs %}
     <a href="{{ url_for(target) }}"{% if request.endpoint and request.endpoint.startswith(prefix) %} aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
   </nav>
   <div class="account">
     <span>{{ current_user.name }}</span>
-    <a href="{{ url_for('settings.index') }}"{% if request.endpoint and request.endpoint.startswith('settings.') %} aria-current="page"{% endif %}>Settings</a>
+    <a href="{{ url_for('settings.index') }}"{% if request.endpoint and request.endpoint.startswith('settings.') %} aria-current="page"{% endif %}>Einstellungen</a>
     <form method="post" action="{{ url_for('auth.logout') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button class="linkbutton" type="submit">Sign out</button>
+      <button class="linkbutton" type="submit">Abmelden</button>
     </form>
   </div>
 </header>
 {% set pinned = pinned_setlists() %}
 {% if pinned %}
-<nav class="pinbar" aria-label="Pinned setlists">
+<nav class="pinbar" aria-label="Angepinnte Setlists">
   {% for p in pinned %}
   <div class="pinbar-item">
-    <span class="pinbar-label">Pinned</span>
+    <span class="pinbar-label">als Nächstes</span>
     <a class="pinbar-name" href="{{ url_for('setlists.detail', setlist_id=p.id) }}">{{ p.name }}</a>
-    {% if p.event_date %}<span class="pinbar-date">{{ p.event_date.strftime('%a, %d %b') }}</span>{% endif %}
-    {% if p.has_sheets %}<a class="btn small primary" href="{{ url_for('setlists.sheets', setlist_id=p.id) }}">Open sheet music</a>{% endif %}
+    {% if p.event_date %}<span class="pinbar-date">{{ p.event_date|datum('%a, %d. %b') }}</span>{% endif %}
+    {% if p.has_sheets %}<a class="btn small primary" href="{{ url_for('setlists.sheets', setlist_id=p.id) }}">Noten öffnen</a>{% endif %}
   </div>
   {% endfor %}
 </nav>

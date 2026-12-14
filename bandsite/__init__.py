@@ -8,6 +8,7 @@ from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from .band_info import BAND
+from .dates import datum
 from .extensions import csrf, login_manager
 
 
@@ -38,7 +39,7 @@ def create_app():
     csrf.init_app(app)
     login_manager.init_app(app)
     login_manager.login_view = "auth.login"
-    login_manager.login_message = "Please sign in."
+    login_manager.login_message = "Bitte melde dich an."
 
     from . import db, user  # noqa: F401  (user registers the login loader)
     from .views import auth, keywords, main, rehearsals, settings, setlists, songs
@@ -58,6 +59,9 @@ def create_app():
 
     # Called from app_base.html, so only pages for signed-in members ask the database.
     app.jinja_env.globals["pinned_setlists"] = db.list_pinned_setlists
+    app.add_template_filter(datum, "datum")
+    # Keyword names are stored in English (the code looks them up by name); show them in German.
+    app.add_template_filter(lambda name: {"Mood": "Stimmung"}.get(name, name), "kw_name")
 
     @app.after_request
     def security_headers(response):
@@ -69,12 +73,12 @@ def create_app():
 
     @app.errorhandler(RequestEntityTooLarge)
     def too_large(_):
-        flash("The file is too large. The limit is 16 MB.", "error")
+        flash("Die Datei ist zu groß. Erlaubt sind höchstens 16 MB.", "error")
         return redirect(request.referrer or url_for("songs.index"))
 
     @app.errorhandler(CSRFError)
     def csrf_error(_):
-        flash("Your session expired. Please try again.", "error")
+        flash("Deine Sitzung ist abgelaufen. Bitte versuch es noch einmal.", "error")
         return redirect(request.referrer or url_for("main.landing"))
 
     @app.errorhandler(mysql.connector.Error)
@@ -82,16 +86,16 @@ def create_app():
         app.logger.exception("Database error: %s", error)
         return render_template(
             "error.html",
-            title="Database unavailable",
-            text="The database can't be reached right now. Try again in a moment.",
+            title="Datenbank nicht erreichbar",
+            text="Die Datenbank ist gerade nicht erreichbar. Versuch es gleich noch einmal.",
         ), 503
 
     @app.errorhandler(404)
     def not_found(_):
-        return render_template("error.html", title="Page not found", text="There is nothing at this address."), 404
+        return render_template("error.html", title="Seite nicht gefunden", text="Unter dieser Adresse gibt es nichts."), 404
 
     @app.errorhandler(403)
     def forbidden(_):
-        return render_template("error.html", title="No access", text="You don't have permission to do that."), 403
+        return render_template("error.html", title="Kein Zugriff", text="Dafür hast du keine Berechtigung."), 403
 
     return app

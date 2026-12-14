@@ -1,22 +1,22 @@
 {% extends "app_base.html" %}
-{% block title %}{{ 'Edit song' if song else 'New song' }} · {{ band.name }}{% endblock %}
+{% block title %}{{ 'Lied bearbeiten' if song else 'Neues Lied' }} · {{ band.name }}{% endblock %}
 {% block content %}
-<div class="page-head"><h1>{{ 'Edit song' if song else 'New song' }}</h1></div>
+<div class="page-head"><h1>{{ 'Lied bearbeiten' if song else 'Neues Lied' }}</h1></div>
 
 <form method="post" style="max-width:40rem">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
   <div class="field">
-    <label for="title">Title</label>
+    <label for="title">Titel</label>
     <input id="title" name="title" type="text" maxlength="200" value="{{ v.title }}" required autofocus>
   </div>
   <div class="field">
-    <label for="artist">Artist</label>
+    <label for="artist">Interpret</label>
     <input id="artist" name="artist" type="text" maxlength="200" value="{{ v.artist }}" required>
   </div>
 
   <fieldset>
-    <legend>Vocals</legend>
+    <legend>Gesang</legend>
     {% if members %}
     <div class="choices">
       {% for m in members %}
@@ -24,61 +24,61 @@
       {% endfor %}
     </div>
     {% endif %}
-    <p class="hint">You can pick more than one.</p>
+    <p class="hint">Mehrfachauswahl ist möglich.</p>
   </fieldset>
 
   <div class="field" style="max-width:12rem">
     <label for="capo">Capo</label>
     <select id="capo" name="capo">
-      <option value="0"{% if v.capo == 0 %} selected{% endif %}>No capo</option>
-      {% for i in range(1, 13) %}<option value="{{ i }}"{% if v.capo == i %} selected{% endif %}>Fret {{ i }}</option>{% endfor %}
+      <option value="0"{% if v.capo == 0 %} selected{% endif %}>Kein Capo</option>
+      {% for i in range(1, 13) %}<option value="{{ i }}"{% if v.capo == i %} selected{% endif %}>Bund {{ i }}</option>{% endfor %}
     </select>
   </div>
 
   <div class="field">
     <label for="phase">Phase</label>
     <select id="phase" name="phase">
-      <option value="">Not set</option>
+      <option value="">Nicht gesetzt</option>
       {% for p in phases %}<option value="{{ p.id }}"{% if v.phase_id == p.id %} selected{% endif %}>{{ p.label }}</option>{% endfor %}
     </select>
   </div>
   <div class="field">
-    <label for="mood">Mood</label>
+    <label for="mood">Stimmung</label>
     <select id="mood" name="mood">
-      <option value="">Not set</option>
+      <option value="">Nicht gesetzt</option>
       {% for m in moods %}<option value="{{ m.id }}"{% if v.mood_id == m.id %} selected{% endif %}>{{ m.label }}</option>{% endfor %}
     </select>
-    <p class="hint">You manage the choices under <a href="{{ url_for('keywords.index') }}">Keywords</a>.</p>
+    <p class="hint">Die Auswahl verwaltet ihr unter <a href="{{ url_for('keywords.index') }}">Schlüsselwörter</a>.</p>
   </div>
 
   <div class="field">
-    <label for="youtube_url">YouTube link</label>
+    <label for="youtube_url">YouTube-Link</label>
     <input id="youtube_url" name="youtube_url" type="url" maxlength="500" value="{{ v.youtube_url }}" placeholder="https://www.youtube.com/watch?v=…">
   </div>
   <div class="field">
-    <label for="information">Information</label>
+    <label for="information">Infos</label>
     <textarea id="information" name="information" maxlength="5000">{{ v.information }}</textarea>
-    <p class="hint">For example key, special parts, who plays what.</p>
+    <p class="hint">Zum Beispiel Tonart, besondere Stellen, wer was spielt.</p>
   </div>
 
-  <button class="btn primary" type="submit">{{ 'Save changes' if song else 'Add song' }}</button>
-  <a class="btn" href="{{ url_for('songs.detail', song_id=song.id) if song else url_for('songs.index') }}">Cancel</a>
+  <button class="btn primary" type="submit">{{ 'Änderungen speichern' if song else 'Lied anlegen' }}</button>
+  <a class="btn" href="{{ url_for('songs.detail', song_id=song.id) if song else url_for('songs.index') }}">Abbrechen</a>
 </form>
 
 {% if not song and not (v.title or v.artist or v.youtube_url) %}
 {# Only on a fresh "New song" page, not after a failed save #}
 <dialog id="yt-dialog" class="prompt-dialog" aria-labelledby="yt-dialog-title" data-lookup="{{ url_for('songs.youtube_info') }}">
   <form id="yt-form" class="dialog-body" novalidate>
-    <h2 id="yt-dialog-title">Start with a YouTube link?</h2>
-    <p class="hint">Paste the link and title and artist are filled in for you.</p>
+    <h2 id="yt-dialog-title">Mit einem YouTube-Link starten?</h2>
+    <p class="hint">Füg den Link ein, dann werden Titel und Interpret für dich ausgefüllt.</p>
     <div class="field">
-      <label for="yt-url">YouTube link</label>
+      <label for="yt-url">YouTube-Link</label>
       <input id="yt-url" type="url" maxlength="500" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off">
       <p class="hint yt-error" id="yt-error" role="alert" hidden></p>
     </div>
     <div class="dialog-actions">
-      <button class="btn primary" type="submit" id="yt-submit">Continue</button>
-      <button class="btn" type="button" id="yt-skip">Skip</button>
+      <button class="btn primary" type="submit" id="yt-submit">Weiter</button>
+      <button class="btn" type="button" id="yt-skip">Überspringen</button>
     </div>
   </form>
 </dialog>

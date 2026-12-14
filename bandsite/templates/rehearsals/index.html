@@ -1,25 +1,25 @@
 {% extends "app_base.html" %}
-{% block title %}Rehearsals · {{ band.name }}{% endblock %}
+{% block title %}Proben · {{ band.name }}{% endblock %}
 {% block content %}
-{% set state_labels = {'yes': 'Yes', 'maybe': 'Maybe', 'no': 'No', 'cancelled': 'Cancelled'} %}
+{% set state_labels = {'yes': 'Findet statt', 'maybe': 'Vielleicht', 'no': 'Zu wenige', 'cancelled': 'Abgesagt'} %}
 <div class="page-head">
   <div>
-    <h1>Rehearsals</h1>
-    <p class="muted" style="margin:.4rem 0 0">Every {{ weekday_name }} at {{ start_time }}, planned three months ahead. Cancel at least two days ahead, or you bring food. <a href="{{ url_for('settings.index') }}">Change day or time</a></p>
+    <h1>Proben</h1>
+    <p class="muted" style="margin:.4rem 0 0">Jeden {{ weekday_name }} um {{ start_time }} Uhr, drei Monate im Voraus geplant. Sag mindestens zwei Tage vorher ab, sonst bringst du Essen mit. <a href="{{ url_for('settings.index') }}">Tag oder Uhrzeit ändern</a></p>
   </div>
 </div>
 
 {% if food %}
 <section class="food-callout" aria-labelledby="food-h">
-  <h2 id="food-h">Bringing food{% if next_rehearsal %} on {{ next_rehearsal.rehearsal_date.strftime('%a, %d %b') }}{% endif %}</h2>
+  <h2 id="food-h">Essen bringen{% if next_rehearsal %} am {{ next_rehearsal.rehearsal_date|datum('%a, %d. %b') }}{% endif %}</h2>
   <ul>
     {% for f in food %}
     <li>
-      <strong>{{ f.name }}</strong> <span class="muted">cancelled late for {{ f.rehearsal_date.strftime('%d %b') }}</span>
+      <strong>{{ f.name }}</strong> <span class="muted">zu spät abgesagt für den {{ f.rehearsal_date|datum('%d. %b') }}</span>
       <form method="post" action="{{ url_for('rehearsals.settle_food', duty_id=f.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="back" value="rehearsals">
-        <button class="btn small" type="submit">Brought it</button>
+        <button class="btn small" type="submit">Hat’s mitgebracht</button>
       </form>
     </li>
     {% endfor %}
@@ -29,14 +29,14 @@
 
 <div class="rehearsal-filter">
   {% if show_past %}
-  <a class="btn small" href="{{ url_for('rehearsals.index') }}">Hide past rehearsals</a>
+  <a class="btn small" href="{{ url_for('rehearsals.index') }}">Vergangene Proben ausblenden</a>
   {% elif past_count %}
-  <a class="btn small" href="{{ url_for('rehearsals.index', past=1) }}">Show past rehearsals ({{ past_count }})</a>
+  <a class="btn small" href="{{ url_for('rehearsals.index', past=1) }}">Vergangene Proben zeigen ({{ past_count }})</a>
   {% endif %}
   {% if past_count %}
-  <form method="post" action="{{ url_for('rehearsals.cleanup') }}" onsubmit="return confirm('Delete {{ past_count }} past rehearsal{{ '' if past_count == 1 else 's' }} with their answers? Who still owes food is kept.')">
+  <form method="post" action="{{ url_for('rehearsals.cleanup') }}" onsubmit="return confirm('{{ past_count }} vergangene {{ 'Probe' if past_count == 1 else 'Proben' }} mit allen Antworten löschen? Wer noch Essen schuldet, bleibt gespeichert.')">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button class="btn small danger" type="submit">Clean up past rehearsals</button>
+    <button class="btn small danger" type="submit">Vergangene Proben aufräumen</button>
   </form>
   {% endif %}
 </div>
@@ -46,41 +46,41 @@
   {% set back = 'index' %}
   <li id="rehearsal-{{ r.id }}" class="rehearsal state-{{ r.state }}{% if r.is_past %} is-past{% endif %}{% if next_rehearsal and r.id == next_rehearsal.id %} is-next{% endif %}">
     <a class="rehearsal-date" href="{{ url_for('rehearsals.detail', rehearsal_id=r.id) }}">
-      <span class="wd">{{ r.rehearsal_date.strftime('%a') }}</span>
-      <span class="day">{{ r.rehearsal_date.strftime('%d') }}</span>
-      <span class="mon">{{ r.rehearsal_date.strftime('%b') }}</span>
+      <span class="wd">{{ r.rehearsal_date|datum('%a') }}</span>
+      <span class="day">{{ r.rehearsal_date|datum('%d') }}</span>
+      <span class="mon">{{ r.rehearsal_date|datum('%b') }}</span>
       <span class="time">{{ start_time }}</span>
     </a>
     <div class="rehearsal-main">
       <p class="rehearsal-status">
         <span class="state-badge state-{{ r.state }}">{{ state_labels[r.state] }}</span>
-        {% if r.is_today %}<span class="tag">Today</span>{% elif next_rehearsal and r.id == next_rehearsal.id %}<span class="tag">Next</span>{% endif %}
+        {% if r.is_today %}<span class="tag">Heute</span>{% elif next_rehearsal and r.id == next_rehearsal.id %}<span class="tag">Nächste</span>{% endif %}
         <span class="muted">{{ r.state_text }}</span>
       </p>
       {% if not r.is_cancelled %}{% include "rehearsals/_people.html" %}{% endif %}
       {% if r.setlist_name or r.song_count %}
       <p class="rehearsal-plan">Plan:
         {% if r.setlist_name %}<a href="{{ url_for('setlists.detail', setlist_id=r.setlist_id) }}">{{ r.setlist_name }}</a>{% endif %}
-        {% if r.song_count %}{{ ' + ' if r.setlist_name }}{{ r.song_count }} song{{ '' if r.song_count == 1 else 's' }}{% endif %}
+        {% if r.song_count %}{{ ' + ' if r.setlist_name }}{{ r.song_count }} {{ 'Lied' if r.song_count == 1 else 'Lieder' }}{% endif %}
       </p>
       {% endif %}
-      <a class="small" href="{{ url_for('rehearsals.detail', rehearsal_id=r.id) }}">Details and plan</a>
+      <a class="small" href="{{ url_for('rehearsals.detail', rehearsal_id=r.id) }}">Details und Plan</a>
     </div>
     <div class="rehearsal-me">{% include "rehearsals/_answer.html" %}</div>
   </li>
   {% else %}
-  <li class="muted">No rehearsals to show.</li>
+  <li class="muted">Keine Proben zum Anzeigen.</li>
   {% endfor %}
 </ol>
 
 <section class="extra-rehearsal" aria-labelledby="extra-h">
-  <h2 id="extra-h">Extra rehearsal</h2>
-  <p class="hint">Every {{ weekday_name }} is added by itself. Add another day here, for example before a gig.</p>
+  <h2 id="extra-h">Zusatzprobe</h2>
+  <p class="hint">Jeder {{ weekday_name }} wird automatisch angelegt. Hier kannst du einen weiteren Tag hinzufügen, zum Beispiel vor einem Gig.</p>
   <form method="post" action="{{ url_for('rehearsals.new') }}" class="inline-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label class="sr-only" for="extra-date">Date of the extra rehearsal</label>
+    <label class="sr-only" for="extra-date">Datum der Zusatzprobe</label>
     <input id="extra-date" name="rehearsal_date" type="date" min="{{ today.isoformat() }}" required>
-    <button class="btn" type="submit">Add</button>
+    <button class="btn" type="submit">Hinzufügen</button>
   </form>
 </section>
 {% endblock %}

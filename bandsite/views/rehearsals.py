@@ -11,6 +11,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 from flask_login import current_user, login_required
 
 from .. import db
+from ..dates import WEEKDAYS, datum
 
 bp = Blueprint("rehearsals", __name__)
 
@@ -78,17 +79,17 @@ def outlook(rehearsal, members, instruments):
     instrument → maybe; otherwise no. Kept in one place so the rule is easy to change.
     """
     if rehearsal["is_cancelled"]:
-        return "cancelled", rehearsal["cancel_reason"] or "Cancelled"
+        return "cancelled", rehearsal["cancel_reason"] or "Abgesagt"
     coming = [m["id"] for m in members if rehearsal["responses"].get(m["id"]) == "yes"]
     labels = {label.lower() for member_id in coming for label in instruments.get(member_id, ())}
     missing = [needed for needed in NEEDED_FOR_YES if needed not in labels]
     if not missing:
-        return "yes", "Guitar, vocals and drums are in."
+        return "yes", "Gitarre, Gesang und Schlagzeug sind dabei."
     if SINGER in labels and labels - {SINGER}:
-        return "maybe", "Still missing: " + ", ".join(_nice(m) for m in missing)
+        return "maybe", "Es fehlt noch: " + ", ".join(_nice(m) for m in missing)
     if not coming:
-        return "no", "Nobody has said yes yet."
-    return "no", "Needs at least one singer and one instrument."
+        return "no", "Noch hat niemand zugesagt."
+    return "no", "Es braucht mindestens Gesang und ein Instrument."
 
 
 def _nice(label):
@@ -140,7 +141,7 @@ def index():
         past_count=db.count_past_rehearsals(now),
         food=db.list_open_food_duties(),
         today=now,
-        weekday_name=date(2024, 1, 1 + weekday).strftime("%A"),  # 1 Jan 2024 was a Monday
+        weekday_name=WEEKDAYS[weekday],
         start_time=start_time,
     )
 
@@ -181,20 +182,20 @@ def respond(rehearsal_id):
     if status not in ("yes", "no"):
         abort(400)
     now = today()
-    when = rehearsal["rehearsal_date"].strftime("%a, %d %b")
+    when = datum(rehearsal["rehearsal_date"], "%a, %d. %b")
     if rehearsal["rehearsal_date"] < now:
-        flash("This rehearsal is already over.", "error")
+        flash("Diese Probe ist schon vorbei.", "error")
     elif rehearsal["is_cancelled"]:
-        flash("This rehearsal is cancelled.", "error")
+        flash("Diese Probe ist abgesagt.", "error")
     else:
         late = is_late(rehearsal, now)
         owes = db.set_response(rehearsal_id, current_user.id, status, late)
         if owes:
-            flash(f"Got it, you can't make it on {when}. That's past the deadline, so you're bringing food next time.", "error")
+            flash(f"Alles klar, du kannst am {when} nicht. Die Frist ist vorbei, also bringst du nächstes Mal Essen mit.", "error")
         elif status == "yes":
-            flash(f"You're in for {when}.", "ok")
+            flash(f"Du bist am {when} dabei.", "ok")
         else:
-            flash(f"Got it, you can't make it on {when}.", "ok")
+            flash(f"Alles klar, du kannst am {when} nicht.", "ok")
     return _back(rehearsal_id)
 
 
@@ -205,10 +206,10 @@ def plan(rehearsal_id):
     setlist_id = int(raw) if raw.isdigit() and db.get_setlist(int(raw)) else None
     notes = request.form.get("notes", "").strip()
     if len(notes) > 5000:
-        flash("The notes can have 5000 characters at most.", "error")
+        flash("Die Notizen dürfen höchstens 5000 Zeichen haben.", "error")
     else:
         db.update_rehearsal_plan(rehearsal_id, setlist_id, notes)
-        flash("Plan saved.", "ok")
+        flash("Plan gespeichert.", "ok")
     return _back(rehearsal_id)
 
 
@@ -219,7 +220,7 @@ def add_song(rehearsal_id):
     if raw.isdigit() and db.song_exists(int(raw)):
         db.add_song_to_rehearsal(rehearsal_id, int(raw))
     else:
-        flash("Choose a song to add.", "error")
+        flash("Wähl ein Lied aus.", "error")
     return _back(rehearsal_id)
 
 
@@ -234,11 +235,11 @@ def cancel(rehearsal_id):
     rehearsal = db.get_rehearsal(rehearsal_id) or abort(404)
     if request.form.get("action") == "restore":
         db.set_rehearsal_cancelled(rehearsal_id, False, None)
-        flash("The rehearsal is back on the plan.", "ok")
+        flash("Die Probe steht wieder im Plan.", "ok")
     else:
         reason = request.form.get("reason", "").strip()[:200]
         db.set_rehearsal_cancelled(rehearsal_id, True, reason)
-        flash(f"Rehearsal on {rehearsal['rehearsal_date'].strftime('%a, %d %b')} cancelled. Nobody owes food for it.", "ok")
+        flash(f"Probe am {datum(rehearsal['rehearsal_date'], '%a, %d. %b')} abgesagt. Dafür schuldet niemand Essen.", "ok")
     return _back(rehearsal_id)
 
 
@@ -248,16 +249,16 @@ def new():
     try:
         when = date.fromisoformat(raw)
     except ValueError:
-        flash("Choose a date for the extra rehearsal.", "error")
+        flash("Wähl ein Datum für die Zusatzprobe.", "error")
         return redirect(url_for("rehearsals.index"))
     if when < today():
-        flash("That date is in the past.", "error")
+        flash("Das Datum liegt in der Vergangenheit.", "error")
         return redirect(url_for("rehearsals.index"))
     rehearsal_id = db.create_rehearsal(when)
     if rehearsal_id is None:
-        flash("There already is a rehearsal on that day.", "error")
+        flash("An dem Tag gibt es schon eine Probe.", "error")
         return redirect(url_for("rehearsals.index"))
-    flash(f"Extra rehearsal on {when.strftime('%a, %d %b')} added.", "ok")
+    flash(f"Zusatzprobe am {datum(when, '%a, %d. %b')} angelegt.", "ok")
     return redirect(url_for("rehearsals.detail", rehearsal_id=rehearsal_id))
 
 
@@ -265,9 +266,9 @@ def new():
 def cleanup():
     removed = db.delete_past_rehearsals(today())
     if removed:
-        flash(f"{removed} past rehearsal{'' if removed == 1 else 's'} deleted. Open food duties are kept.", "ok")
+        flash(f"{removed} vergangene {'Probe' if removed == 1 else 'Proben'} gelöscht. Offene Essensdienste bleiben.", "ok")
     else:
-        flash("There were no past rehearsals to delete.", "ok")
+        flash("Es gab keine vergangenen Proben zum Löschen.", "ok")
     return redirect(url_for("rehearsals.index"))
 
 
@@ -275,7 +276,7 @@ def cleanup():
 def settle_food(duty_id):
     duty = db.get_food_duty(duty_id) or abort(404)
     db.settle_food_duty(duty_id, current_user.id)
-    flash(f"Thanks to {duty['name']} for the food!", "ok")
+    flash(f"Danke an {duty['name']} fürs Essen!", "ok")
     target = request.form.get("back")
     if target == "rehearsals":
         return redirect(url_for("rehearsals.index"))

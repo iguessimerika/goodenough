@@ -191,7 +191,7 @@
         restoreAnchor(anchor);
       } catch (e) {
         console.error(e);
-        message.textContent = 'This PDF could not be loaded.';
+        message.textContent = 'Dieses PDF konnte nicht geladen werden.';
         message.classList.add('vw-error');
       }
     }
@@ -376,7 +376,7 @@
       else requestFullscreen.call(root);
     });
     const onChange = () => {
-      fullscreenButton.textContent = fullscreenElement() ? 'Exit full screen' : 'Full screen';
+      fullscreenButton.textContent = fullscreenElement() ? 'Vollbild beenden' : 'Vollbild';
       setTimeout(relayout, 150);
     };
     document.addEventListener('fullscreenchange', onChange);
@@ -405,7 +405,7 @@
   keepAwake();
   if (docs.length) {
     if (typeof pdfjsLib === 'undefined') {
-      docs.forEach((el) => { el.querySelector('.vw-loading').textContent = 'The PDF viewer could not be loaded. Check the internet connection.'; });
+      docs.forEach((el) => { el.querySelector('.vw-loading').textContent = 'Der PDF-Viewer konnte nicht geladen werden. Prüf die Internetverbindung.'; });
     } else {
       loadAll();
     }

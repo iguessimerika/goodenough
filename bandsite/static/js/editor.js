@@ -42,7 +42,7 @@
 
   function markDirty() {
     state.dirty = true;
-    setStatus('Not saved');
+    setStatus('Nicht gespeichert');
   }
 
   // ---------------------------------------------------------------- tools
@@ -328,7 +328,7 @@
     if (state.saving) return;
     state.saving = true;
     saveButton.disabled = true;
-    setStatus('Saving …');
+    setStatus('Speichert …');
     try {
       const response = await fetch(saveUrl, {
         method: 'POST',
@@ -337,20 +337,20 @@
         body: JSON.stringify({ version, annotations: data }),
       });
       if (response.status === 409) {
-        setStatus('Someone else saved in the meantime. Reload the page; your changes are not saved yet.', true);
+        setStatus('Jemand anderes hat zwischendurch gespeichert. Lade die Seite neu – deine Änderungen sind noch nicht gespeichert.', true);
         return;
       }
       if (!response.ok) {
         const failure = await response.json().catch(() => ({}));
-        setStatus('Saving failed: ' + (failure.error || response.status), true);
+        setStatus('Speichern fehlgeschlagen: ' + (failure.error || response.status), true);
         return;
       }
       const result = await response.json();
       version = result.version;
       state.dirty = false;
-      setStatus('Saved');
+      setStatus('Gespeichert');
     } catch (e) {
-      setStatus('Saving failed. Check your connection.', true);
+      setStatus('Speichern fehlgeschlagen. Prüf deine Verbindung.', true);
     } finally {
       state.saving = false;
       saveButton.disabled = false;
@@ -396,7 +396,7 @@
       pdf = await pdfjsLib.getDocument({ url: fileUrl, withCredentials: true }).promise;
     } catch (e) {
       console.error(e);
-      messageEl.textContent = 'The sheet music could not be loaded. Reload the page or download the PDF instead.';
+      messageEl.textContent = 'Die Noten konnten nicht geladen werden. Lade die Seite neu oder lade stattdessen das PDF herunter.';
       return;
     }
     messageEl.hidden = true;

@@ -1,15 +1,15 @@
 {% extends "base.html" %}
-{% block title %}{{ current_set.name ~ ' · ' if current_set }}{{ setlist.name }} · Sheet music{% endblock %}
+{% block title %}{{ current_set.name ~ ' · ' if current_set }}{{ setlist.name }} · Noten{% endblock %}
 {% block body_class %}editor-page viewer-page{% endblock %}
 {% block body %}
 <div id="viewer">
   <header class="ed-bar vw-bar" id="vw-bar">
-    <a class="btn small" href="{{ url_for('setlists.detail', setlist_id=setlist.id) }}{{ '#set-' ~ current_set.id if current_set }}">Back</a>
-    <span class="vw-title">{{ setlist.name }}<span> · {{ current_set.name if current_set else 'All sets' }}</span></span>
+    <a class="btn small" href="{{ url_for('setlists.detail', setlist_id=setlist.id) }}{{ '#set-' ~ current_set.id if current_set }}">Zurück</a>
+    <span class="vw-title">{{ setlist.name }}<span> · {{ current_set.name if current_set else 'Alle Sets' }}</span></span>
 
-    <div class="ed-group" role="group" aria-label="Songs">
-      <button type="button" class="btn small" id="vw-prev" aria-label="Previous song">◀</button>
-      <label class="sr-only" for="vw-jump">Jump to song</label>
+    <div class="ed-group" role="group" aria-label="Lieder">
+      <button type="button" class="btn small" id="vw-prev" aria-label="Vorheriges Lied">◀</button>
+      <label class="sr-only" for="vw-jump">Zu Lied springen</label>
       <select id="vw-jump" class="vw-jump">
         {% for st in plan %}
         <optgroup label="{{ st.name }}">
@@ -17,14 +17,14 @@
         </optgroup>
         {% endfor %}
       </select>
-      <button type="button" class="btn small" id="vw-next" aria-label="Next song">▶</button>
+      <button type="button" class="btn small" id="vw-next" aria-label="Nächstes Lied">▶</button>
     </div>
 
-    <div class="ed-group" role="group" aria-label="View">
-      <button type="button" class="btn small" id="vw-fit" aria-pressed="false" title="Show one whole page at a time">Whole page</button>
-      <button type="button" class="btn small" id="vw-zoom-out" aria-label="Zoom out">−</button>
-      <button type="button" class="btn small" id="vw-zoom-in" aria-label="Zoom in">+</button>
-      <button type="button" class="btn small" id="vw-fullscreen" hidden>Full screen</button>
+    <div class="ed-group" role="group" aria-label="Ansicht">
+      <button type="button" class="btn small" id="vw-fit" aria-pressed="false" title="Immer eine ganze Seite zeigen">Ganze Seite</button>
+      <button type="button" class="btn small" id="vw-zoom-out" aria-label="Verkleinern">−</button>
+      <button type="button" class="btn small" id="vw-zoom-in" aria-label="Vergrößern">+</button>
+      <button type="button" class="btn small" id="vw-fullscreen" hidden>Vollbild</button>
     </div>
 
     {% if setlist.sets|length > 1 %}
@@ -32,14 +32,14 @@
       {% for st in setlist.sets %}
       <a class="btn small"{% if current_set and current_set.id == st.id %} aria-current="page"{% endif %} href="{{ url_for('setlists.sheets', setlist_id=setlist.id, set_id=st.id) }}">{{ st.name }}</a>
       {% endfor %}
-      <a class="btn small"{% if not current_set %} aria-current="page"{% endif %} href="{{ url_for('setlists.sheets', setlist_id=setlist.id) }}">All</a>
+      <a class="btn small"{% if not current_set %} aria-current="page"{% endif %} href="{{ url_for('setlists.sheets', setlist_id=setlist.id) }}">Alle</a>
     </nav>
     {% endif %}
   </header>
 
   <div class="vw-pages" id="vw-pages">
     {% if not document_count %}
-    <p class="ed-message">There is no sheet music in {{ 'this set' if current_set else 'this setlist' }} yet. Upload PDFs on the song pages.</p>
+    <p class="ed-message">In {{ 'diesem Set' if current_set else 'dieser Setlist' }} gibt es noch keine Noten. Lade PDFs auf den Liedseiten hoch.</p>
     {% endif %}
     {% for st in plan %}
     {% if plan|length > 1 %}
@@ -53,22 +53,22 @@
           <h3 id="song-h-{{ st.id }}-{{ song.number }}">{{ song.title }}</h3>
           <p>{{ song.artist }}{% if song.capo %} · <strong>Capo {{ song.capo }}</strong>{% endif %}{% if song.singers %} · {{ song.singers|join(', ') }}{% endif %}</p>
         </div>
-        {% if song.documents|length == 1 %}<a class="vw-annotate" href="{{ song.documents[0].editor }}">Annotate</a>{% endif %}
+        {% if song.documents|length == 1 %}<a class="vw-annotate" href="{{ song.documents[0].editor }}">Bearbeiten</a>{% endif %}
       </header>
       {% for d in song.documents %}
       <div class="vw-doc" data-file="{{ d.file }}" data-doc="{{ d.id }}">
         {% if song.documents|length > 1 %}
-        <p class="vw-doc-head"><span>{{ d.filename }}</span> <a href="{{ d.editor }}">Annotate</a></p>
+        <p class="vw-doc-head"><span>{{ d.filename }}</span> <a href="{{ d.editor }}">Bearbeiten</a></p>
         {% endif %}
-        <p class="vw-loading">Loading …</p>
+        <p class="vw-loading">Wird geladen …</p>
       </div>
       {% else %}
-      <p class="vw-missing">No sheet music for this song. <a href="{{ song.url }}">Upload a PDF</a></p>
+      <p class="vw-missing">Keine Noten für dieses Lied. <a href="{{ song.url }}">PDF hochladen</a></p>
       {% endfor %}
     </section>
     {% endfor %}
     {% endfor %}
-    <p class="vw-end">End of {{ current_set.name if current_set else setlist.name }}</p>
+    <p class="vw-end">Ende von {{ current_set.name if current_set else setlist.name }}</p>
   </div>
 </div>
 <script type="application/json" id="vw-annotations">{{ annotations_by_doc|tojson }}</script>

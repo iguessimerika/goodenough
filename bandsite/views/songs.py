@@ -47,25 +47,25 @@ def _read_form(form, options):
     youtube_url = form.get("youtube_url", "").strip()
 
     if not title:
-        errors.append("Enter a title.")
+        errors.append("Gib einen Titel ein.")
     if not artist:
-        errors.append("Enter the artist.")
+        errors.append("Gib den Interpreten ein.")
     if len(title) > 200 or len(artist) > 200:
-        errors.append("Title and artist can have 200 characters at most.")
+        errors.append("Titel und Interpret dürfen höchstens 200 Zeichen haben.")
     if len(information) > 5000:
-        errors.append("The information can have 5000 characters at most.")
+        errors.append("Die Infos dürfen höchstens 5000 Zeichen haben.")
 
     try:
         capo = int(form.get("capo") or 0)
     except ValueError:
         capo = 0
-        errors.append("Capo must be a number.")
+        errors.append("Capo muss eine Zahl sein.")
     if not 0 <= capo <= 12:
-        errors.append("Capo goes from 0 (no capo) to 12.")
+        errors.append("Capo geht von 0 (kein Capo) bis 12.")
 
     if youtube_url:
         if len(youtube_url) > 500:
-            errors.append("The YouTube link is too long.")
+            errors.append("Der YouTube-Link ist zu lang.")
         elif not youtube_id(youtube_url):
             errors.append("I don't recognise that YouTube link. Copy the address from the address bar or use Share.")
 
@@ -117,20 +117,20 @@ def bulk_singers():
     member_ids = sorted({int(x) for x in request.form.getlist("singers") if x.isdigit() and int(x) in allowed})
 
     if not song_ids:
-        flash("Select at least one song.", "error")
+        flash("Wähl mindestens ein Lied aus.", "error")
         return redirect(back)
     if not member_ids:
-        flash("Choose at least one singer.", "error")
+        flash("Wähl mindestens eine Person für den Gesang aus.", "error")
         return redirect(back)
 
     names = ", ".join(allowed[i] for i in member_ids)
-    songs_text = "1 song" if len(song_ids) == 1 else f"{len(song_ids)} songs"
+    songs_text = "1 Lied" if len(song_ids) == 1 else f"{len(song_ids)} Lieder"
     if request.form.get("action") == "remove":
         db.remove_singers_from_songs(song_ids, member_ids)
-        flash(f"Removed {names} as singer from {songs_text}.", "ok")
+        flash(f"{names} bei {songs_text} aus dem Gesang entfernt.", "ok")
     else:
         db.add_singers_to_songs(song_ids, member_ids)
-        flash(f"Added {names} as singer to {songs_text}.", "ok")
+        flash(f"{names} bei {songs_text} als Gesang eingetragen.", "ok")
     return redirect(back)
 
 
@@ -148,7 +148,7 @@ def new():
                 flash(error, "error")
         else:
             song_id = db.create_song(values, current_user.id)
-            flash(f"“{values['title']}” is saved. You can upload sheet music now.", "ok")
+            flash(f"„{values['title']}“ ist gespeichert. Jetzt kannst du Noten hochladen.", "ok")
             return redirect(url_for("songs.detail", song_id=song_id))
     return render_template("songs/form.html", song=None, v=values, **options)
 
@@ -197,7 +197,7 @@ def edit(song_id):
                 flash(error, "error")
         else:
             db.update_song(song_id, values)
-            flash("Changes saved.", "ok")
+            flash("Änderungen gespeichert.", "ok")
             return redirect(url_for("songs.detail", song_id=song_id))
     return render_template("songs/form.html", song=song, v=values, **options)
 
@@ -206,7 +206,7 @@ def edit(song_id):
 def delete(song_id):
     song = db.get_song(song_id) or abort(404)
     db.delete_song(song_id)
-    flash(f"“{song['title']}” deleted.", "ok")
+    flash(f"„{song['title']}“ gelöscht.", "ok")
     return redirect(url_for("songs.index"))
 
 
@@ -223,18 +223,18 @@ def upload_document(song_id):
     song = db.get_song(song_id) or abort(404)
     upload = request.files.get("file")
     if not upload or not upload.filename:
-        flash("Choose a PDF file first.", "error")
+        flash("Wähl zuerst eine PDF-Datei aus.", "error")
         return redirect(url_for("songs.detail", song_id=song_id))
 
     filename = _clean_filename(upload.filename)
     data = upload.read()
     if not filename.lower().endswith(".pdf") or not data.startswith(b"%PDF-"):
-        flash("That isn't a PDF file. For practising and annotating, only PDF works for now.", "error")
+        flash("Das ist keine PDF-Datei. Zum Üben und Bearbeiten geht vorerst nur PDF.", "error")
     elif len(data) == 0:
-        flash("The file is empty.", "error")
+        flash("Die Datei ist leer.", "error")
     else:
         db.create_document(song["id"], filename, data, current_user.id)
-        flash(f"“{filename}” uploaded.", "ok")
+        flash(f"„{filename}“ hochgeladen.", "ok")
     return redirect(url_for("songs.detail", song_id=song_id))
 
 
@@ -250,7 +250,7 @@ def document_file(document_id):
             data = pdf_notes.with_notes(data, stored.get("annotations"))
         except Exception:  # broken or locked PDF: better the original than no file at all
             current_app.logger.exception("Could not add notes to document %s", document_id)
-            flash("The notes couldn't be added to this PDF, so you got the original.", "error")
+            flash("Die Notizen konnten nicht in dieses PDF eingefügt werden, deshalb bekommst du das Original.", "error")
     response = send_file(
         BytesIO(data),
         mimetype="application/pdf",
@@ -283,14 +283,14 @@ def document_annotations(document_id):
     db.get_document(document_id) or abort(404)
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
-        return jsonify(error="Invalid data."), 400
+        return jsonify(error="Ungültige Daten."), 400
     try:
         version = int(payload.get("version"))
     except (TypeError, ValueError):
-        return jsonify(error="Invalid version."), 400
+        return jsonify(error="Ungültige Version."), 400
     cleaned = clean_annotations(payload.get("annotations"))
     if cleaned is None:
-        return jsonify(error="The notes are invalid or too large."), 400
+        return jsonify(error="Die Notizen sind ungültig oder zu groß."), 400
     if not db.save_annotations(document_id, cleaned, version):
         return jsonify(error="conflict"), 409
     return jsonify(version=version + 1)
@@ -300,5 +300,5 @@ def document_annotations(document_id):
 def delete_document(document_id):
     document = db.get_document(document_id) or abort(404)
     db.delete_document(document_id)
-    flash(f"“{document['filename']}” deleted.", "ok")
+    flash(f"„{document['filename']}“ gelöscht.", "ok")
     return redirect(url_for("songs.detail", song_id=document["song_id"]))

@@ -2,15 +2,15 @@
 
 BAND = {
     "name": "#goodEnough",
-    "tagline": "Not perfect. Good enough.",
+    "tagline": "Nicht perfekt. Good enough.",
     "intro": (
-        "We make music because we enjoy it, and we rehearse until it feels right. "
-        "It doesn't have to be perfect for that."
+        "Wir machen Musik, weil sie uns Spaß macht, und proben, bis es sich richtig anfühlt. "
+        "Perfekt muss es dafür nicht sein."
     ),
     "about": [
-        "We're a band that feels more at home in the rehearsal room than in the spotlight, "
-        "and we still love playing for people.",
-        "More coming soon: who we are, what we play and where you can hear us.",
+        "Wir sind eine Band, die sich im Proberaum wohler fühlt als im Rampenlicht – "
+        "und trotzdem spielen wir unglaublich gern vor Leuten.",
+        "Bald mehr: wer wir sind, was wir spielen und wo ihr uns hören könnt.",
     ],
-    "contact": "Contact and dates to follow.",
+    "contact": "Kontakt und Termine folgen.",
 }
