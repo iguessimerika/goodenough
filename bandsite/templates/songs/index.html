@@ -26,21 +26,17 @@
 </form>
 
 {% if songs %}
-{% if members %}
 <div class="bulk-toolbar">
   <label class="bulk-check"><input type="checkbox" id="bulk-all"> <span>Alle auswählen</span></label>
-  <span class="hint">Hak Lieder an, um mehreren Liedern auf einmal eine Stimme zuzuordnen.</span>
+  <span class="hint">Hak Lieder an, um mehreren Liedern auf einmal Phase, Stimmung oder Gesang zu geben.</span>
 </div>
-{% endif %}
 <ul class="song-list">
   {% for s in songs %}
-  <li class="song-row{% if members %} selectable{% endif %}">
-    {% if members %}
+  <li class="song-row selectable">
     <label class="bulk-check">
       <span class="sr-only">{{ s.title }} auswählen</span>
       <input type="checkbox" name="song_ids" value="{{ s.id }}" form="bulk-form">
     </label>
-    {% endif %}
     <div>
       <h2><a href="{{ url_for('songs.detail', song_id=s.id) }}">{{ s.title }}</a></h2>
       <p class="by">{{ s.artist }}{% if s.singers %} · Gesang: {{ s.singers|map(attribute='name')|join(', ') }}{% endif %}</p>
@@ -60,28 +56,49 @@
   {% endfor %}
 </ul>
 
-{% if members %}
-<form id="bulk-form" class="bulk-bar" method="post" action="{{ url_for('songs.bulk_singers') }}">
+<form id="bulk-form" class="bulk-bar" method="post" action="{{ url_for('songs.bulk_tags') }}" hidden>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <input type="hidden" name="q" value="{{ q }}">
   <input type="hidden" name="phase" value="{{ phase_id or '' }}">
   <input type="hidden" name="mood" value="{{ mood_id or '' }}">
-  <fieldset>
-    <legend><span id="bulk-count">Ausgewählte Lieder</span> · Gesang</legend>
+  <p class="bulk-count" id="bulk-count" role="status">Ausgewählte Lieder</p>
+  <fieldset class="bulk-tags">
+    <legend>Phase &amp; Stimmung</legend>
+    <div class="bulk-selects">
+      <label>Phase
+        <select name="new_phase">
+          <option value="">– nicht ändern –</option>
+          {% for p in phases %}<option value="{{ p.id }}">{{ p.label }}</option>{% endfor %}
+          <option value="none">Keine Phase</option>
+        </select>
+      </label>
+      <label>Stimmung
+        <select name="new_mood">
+          <option value="">– nicht ändern –</option>
+          {% for m in moods %}<option value="{{ m.id }}">{{ m.label }}</option>{% endfor %}
+          <option value="none">Keine Stimmung</option>
+        </select>
+      </label>
+      <button class="btn primary" type="submit" name="action" value="tags" data-kind="tags">Übernehmen</button>
+    </div>
+  </fieldset>
+  {% if members %}
+  <fieldset class="bulk-singers">
+    <legend>Gesang</legend>
     <div class="choices">
       {% for m in members %}
       <label><input type="checkbox" name="singers" value="{{ m.id }}"><span>{{ m.name }}</span></label>
       {% endfor %}
     </div>
+    <div class="bulk-actions">
+      <button class="btn primary" type="submit" name="action" value="add" data-kind="singers" formaction="{{ url_for('songs.bulk_singers') }}">Stimme hinzufügen</button>
+      <button class="btn" type="submit" name="action" value="remove" data-kind="singers" formaction="{{ url_for('songs.bulk_singers') }}">Stimme entfernen</button>
+    </div>
   </fieldset>
-  <div class="bulk-actions">
-    <button class="btn primary" type="submit" name="action" value="add">Stimme hinzufügen</button>
-    <button class="btn" type="submit" name="action" value="remove">Stimme entfernen</button>
-    <button class="btn small" type="button" id="bulk-clear">Auswahl aufheben</button>
-  </div>
+  {% endif %}
+  <button class="btn small bulk-clear" type="button" id="bulk-clear">Auswahl aufheben</button>
 </form>
 <script src="{{ url_for('static', filename='js/bulk-singers.js') }}"></script>
-{% endif %}
 {% elif filtered %}
 <div class="empty">
   <h2>Nichts gefunden</h2>

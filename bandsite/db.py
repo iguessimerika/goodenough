@@ -546,6 +546,24 @@ def remove_singers_from_songs(song_ids, member_ids):
     )
 
 
+def set_phase_mood_for_songs(song_ids, phase_id=..., mood_id=...):
+    """Sets phase and/or mood for several songs at once. A value left at ... stays unchanged,
+    None clears it. Returns the number of changed songs."""
+    changes, params = [], []
+    if phase_id is not ...:
+        changes.append("phase_id = %s")
+        params.append(phase_id)
+    if mood_id is not ...:
+        changes.append("mood_id = %s")
+        params.append(mood_id)
+    if not song_ids or not changes:
+        return 0
+    return execute(
+        f"UPDATE songs SET {', '.join(changes)} WHERE id IN ({', '.join(['%s'] * len(song_ids))})",
+        tuple(params) + tuple(song_ids),
+    )
+
+
 # --------------------------------------------------------------------- documents (sheet music PDFs)
 
 def list_documents(song_id):

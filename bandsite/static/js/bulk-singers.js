@@ -1,4 +1,4 @@
-// Song list: select several songs and add/remove singers for all of them at once.
+// Song list: select several songs and set phase/mood or add/remove singers for all of them at once.
 (() => {
   const form = document.getElementById('bulk-form');
   if (!form) return;
@@ -30,10 +30,15 @@
     update();
   });
   form.addEventListener('submit', (event) => {
-    if (!form.querySelector('input[name="singers"]:checked')) {
+    const kind = event.submitter && event.submitter.dataset.kind;
+    if (kind === 'singers' && !form.querySelector('input[name="singers"]:checked')) {
       event.preventDefault();
       count.textContent = 'Wähl zuerst mindestens eine Person für den Gesang';
       form.querySelector('input[name="singers"]').focus();
+    } else if (kind === 'tags' && !form.new_phase.value && !form.new_mood.value) {
+      event.preventDefault();
+      count.textContent = 'Wähl zuerst eine Phase oder Stimmung';
+      form.new_phase.focus();
     }
   });
 
