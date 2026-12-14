@@ -67,14 +67,14 @@
     <div class="bulk-selects">
       <label>Phase
         <select name="new_phase">
-          <option value="">– nicht ändern –</option>
+          <option value="">unverändert</option>
           {% for p in phases %}<option value="{{ p.id }}">{{ p.label }}</option>{% endfor %}
           <option value="none">Keine Phase</option>
         </select>
       </label>
       <label>Stimmung
         <select name="new_mood">
-          <option value="">– nicht ändern –</option>
+          <option value="">unverändert</option>
           {% for m in moods %}<option value="{{ m.id }}">{{ m.label }}</option>{% endfor %}
           <option value="none">Keine Stimmung</option>
         </select>

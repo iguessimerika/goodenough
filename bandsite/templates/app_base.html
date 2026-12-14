@@ -41,4 +41,8 @@
   {% include "_flashes.html" %}
   {% block content %}{% endblock %}
 </main>
+{% if request.endpoint and request.endpoint.startswith(('songs.', 'setlists.')) %}
+<button type="button" class="to-top" id="to-top" hidden><span class="arrow" aria-hidden="true">↑</span><span class="label">Nach oben</span></button>
+{% endif %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
 {% endblock %}
