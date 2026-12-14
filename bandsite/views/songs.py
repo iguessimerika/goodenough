@@ -103,16 +103,25 @@ def index():
     )
 
 
-@bp.post("/songs/singers")
-def bulk_singers():
-    """Adds (or removes) one or more singers for several selected songs at once."""
-    back = url_for(
+def _bulk_back():
+    """The song list with the filters that were active when the songs were selected."""
+    return url_for(
         "songs.index",
         q=request.form.get("q") or None,
         phase=request.form.get("phase") or None,
         mood=request.form.get("mood") or None,
     )
-    song_ids = db.existing_song_ids(sorted({int(x) for x in request.form.getlist("song_ids") if x.isdigit()}))
+
+
+def _bulk_song_ids():
+    return db.existing_song_ids(sorted({int(x) for x in request.form.getlist("song_ids") if x.isdigit()}))
+
+
+@bp.post("/songs/singers")
+def bulk_singers():
+    """Adds (or removes) one or more singers for several selected songs at once."""
+    back = _bulk_back()
+    song_ids = _bulk_song_ids()
     allowed = {m["id"]: m["name"] for m in db.list_members()}
     member_ids = sorted({int(x) for x in request.form.getlist("singers") if x.isdigit() and int(x) in allowed})
 
@@ -131,6 +140,44 @@ def bulk_singers():
     else:
         db.add_singers_to_songs(song_ids, member_ids)
         flash(f"{names} bei {songs_text} als Gesang eingetragen.", "ok")
+    return redirect(back)
+
+
+def _bulk_choice(raw, allowed):
+    """Reads a phase/mood choice of the bulk form: "" keeps the value, "none" clears it,
+    an id sets it. Returns (value, label) where value is ... for "keep"."""
+    if raw == "none":
+        return None, None
+    if raw and raw.isdigit():
+        for item in allowed:
+            if item["id"] == int(raw):
+                return item["id"], item["label"]
+    return ..., None
+
+
+@bp.post("/songs/tags")
+def bulk_tags():
+    """Sets phase and/or mood for several selected songs at once."""
+    back = _bulk_back()
+    song_ids = _bulk_song_ids()
+    phase_id, phase_label = _bulk_choice(request.form.get("new_phase"), db.list_values(db.PHASE))
+    mood_id, mood_label = _bulk_choice(request.form.get("new_mood"), db.list_values(db.MOOD))
+
+    if not song_ids:
+        flash("Wähl mindestens ein Lied aus.", "error")
+        return redirect(back)
+    if phase_id is ... and mood_id is ...:
+        flash("Wähl eine Phase oder Stimmung aus, die gesetzt werden soll.", "error")
+        return redirect(back)
+
+    db.set_phase_mood_for_songs(song_ids, phase_id=phase_id, mood_id=mood_id)
+    parts = []
+    if phase_id is not ...:
+        parts.append("Phase entfernt" if phase_id is None else f"Phase „{phase_label}“")
+    if mood_id is not ...:
+        parts.append("Stimmung entfernt" if mood_id is None else f"Stimmung „{mood_label}“")
+    songs_text = "1 Lied" if len(song_ids) == 1 else f"{len(song_ids)} Lieder"
+    flash(f"{songs_text}: {', '.join(parts)}.", "ok")
     return redirect(back)
 
 

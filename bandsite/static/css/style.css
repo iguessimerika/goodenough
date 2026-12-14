@@ -434,7 +434,7 @@ body.editor-page input, body.editor-page textarea, body.editor-page select { -we
 .settings-form legend { font-weight: 800; font-size: 1.4rem; padding: 0 .5rem 0 0; }
 .settings-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0 1rem; }
 
-/* Song list: singers for several songs */
+/* Song list: phase, mood and singers for several songs */
 .bulk-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin-bottom: 1rem; }
 .bulk-toolbar .hint { margin: 0; }
 .bulk-check { display: inline-flex; align-items: center; gap: .45rem; margin: 0; font-weight: 600; cursor: pointer; }
@@ -450,11 +450,18 @@ body.editor-page input, body.editor-page textarea, body.editor-page select { -we
   display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem;
   background: var(--ink); color: var(--chalk);
   --text: var(--chalk); --muted: #a6a49b; --btn-border: var(--chalk); --btn-text: var(--chalk); --btn-hover-text: var(--ink); --field-border: var(--ink-line);
+  --field-bg: var(--ink-2); --field-text: var(--chalk);
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23ecebe6' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E");
 }
 .bulk-bar[hidden] { display: none; }
 .bulk-bar fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .bulk-bar legend { font-weight: 700; margin-bottom: .5rem; }
-.bulk-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.bulk-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .6rem; }
+.bulk-count { flex-basis: 100%; margin: 0; font-weight: 800; font-size: 1.15rem; }
+.bulk-selects { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: flex-end; }
+.bulk-selects label { display: flex; flex-direction: column; gap: .25rem; margin: 0; font-weight: 600; }
+.bulk-selects select { min-width: 11rem; color-scheme: dark; }
+.bulk-clear { align-self: flex-end; }
 
 /* Small screens */
 @media (max-width: 700px) {
