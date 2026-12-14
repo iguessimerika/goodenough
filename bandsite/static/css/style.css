@@ -292,8 +292,10 @@ body.editor-page { background: #0c0c0b; }
 .swatch { width: 2rem; height: 2rem; border-radius: 50%; border: 3px solid transparent; cursor: pointer; padding: 0; }
 .swatch[aria-pressed=true] { border-color: var(--chalk); box-shadow: 0 0 0 2px var(--signal); }
 #ed-status { font-size: .9rem; margin-left: auto; font-family: var(--mono); }
-/* Touch gestures on the sheet are handled in editor.js: fingers scroll and zoom, pen and mouse draw */
-#editor { min-height: 100vh; touch-action: none; }
+/* Fingers scroll and zoom natively; pen and mouse draw (editor.js) */
+#editor { min-height: 100vh; touch-action: manipulation; }
+/* Finger draws, or a pen is near the glass: the browser must not scroll by itself, editor.js handles it */
+#editor[data-finger=draw] .ed-pages, #editor[data-pen=near] .ed-pages { touch-action: none; }
 .ed-pages { max-width: 1100px; margin: 0 auto; padding: 1rem 12px 4rem; display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; }
 .ed-pages .page { margin-inline: auto; } /* centred, but a zoomed-in page can still be scrolled to its left edge */
 .ed-message { color: var(--chalk); text-align: center; padding: 3rem 1rem; }
