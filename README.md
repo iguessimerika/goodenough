@@ -102,6 +102,11 @@ appear, so the order on screen always matches the setlist.
 - Ratings from the previous system (table `song_ratings`, 1–5) are copied once on start, without a rehearsal:
   5 = Mega, 4 = Nice, 3 = Ok, 2 = Naja, 1 = Oida.
 
+## Keywords
+
+- Drag the values of a keyword by their dots (or focus the dots and use ← / →) to change their order. The order applies
+  everywhere the values can be chosen; for *Bewertung* it also decides the colours, best first.
+
 ## Good to know
 
 - Sheet-music PDFs are stored in the database (up to 16 MB), not on disk. Railway wipes files on every deploy; the database stays.

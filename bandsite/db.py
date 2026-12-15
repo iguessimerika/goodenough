@@ -506,6 +506,28 @@ def add_keyword_value(keyword_id, label):
     )
 
 
+def place_keyword_value(keyword_id, value_id, before_id=None):
+    """Moves a value in front of the value before_id, or to the end. This order is used everywhere:
+    in dropdowns, at registration and for the ratings. Returns False if the value is gone."""
+    with transaction() as cursor:
+        # Locking the keyword first lets two people sort at the same time without mixing up the order.
+        cursor.execute("SELECT id FROM keywords WHERE id = %s FOR UPDATE", (keyword_id,))
+        cursor.fetchall()
+        cursor.execute(
+            "SELECT id FROM keyword_values WHERE keyword_id = %s ORDER BY sort_order, id FOR UPDATE", (keyword_id,)
+        )
+        order = [r["id"] for r in cursor.fetchall()]
+        if value_id not in order:
+            return False
+        order.remove(value_id)
+        order.insert(order.index(before_id) if before_id in order else len(order), value_id)
+        cursor.executemany(
+            "UPDATE keyword_values SET sort_order = %s WHERE id = %s",
+            [(position, row_id) for position, row_id in enumerate(order)],
+        )
+        return True
+
+
 def delete_keyword_value(value_id):
     # Songs that use the value keep existing: their phase_id / mood_id is set to NULL by the foreign key.
     return execute("DELETE FROM keyword_values WHERE id = %s", (value_id,))
