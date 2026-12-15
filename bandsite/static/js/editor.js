@@ -42,6 +42,7 @@
 
   function setStatus(text, isError) {
     statusEl.textContent = text;
+    statusEl.classList.toggle('is-error', Boolean(isError));
     statusEl.style.color = isError ? '#ff9aa8' : '';
   }
 

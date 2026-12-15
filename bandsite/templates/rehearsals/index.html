@@ -41,10 +41,24 @@
   {% endif %}
 </div>
 
+{% set answerable = rehearsals|selectattr('can_answer')|list %}
+{% if answerable %}
+<div class="bulk-toolbar">
+  <label class="bulk-check"><input type="checkbox" id="bulk-all"> <span>Alle auswählen</span></label>
+  <span class="hint">Hak Proben an, um für mehrere auf einmal zu- oder abzusagen.</span>
+</div>
+{% endif %}
 <ol class="rehearsal-list">
   {% for r in rehearsals %}
   {% set back = 'index' %}
   <li id="rehearsal-{{ r.id }}" class="rehearsal state-{{ r.state }}{% if r.is_past %} is-past{% endif %}{% if next_rehearsal and r.id == next_rehearsal.id %} is-next{% endif %}">
+    {% if r.can_answer %}
+    <label class="bulk-check rehearsal-check">
+      <span class="sr-only">Probe am {{ r.rehearsal_date|datum('%d. %B') }} auswählen</span>
+      <input type="checkbox" name="rehearsal_ids" value="{{ r.id }}" form="bulk-form"
+        {%- if r.deadline_passed and r.mine != 'no' %} data-late="{{ r.rehearsal_date|datum('%d. %b') }}"{% endif %}>
+    </label>
+    {% endif %}
     <a class="rehearsal-date" href="{{ url_for('rehearsals.detail', rehearsal_id=r.id) }}">
       <span class="wd">{{ r.rehearsal_date|datum('%a') }}</span>
       <span class="day">{{ r.rehearsal_date|datum('%d') }}</span>
@@ -72,6 +86,20 @@
   <li class="muted">Keine Proben zum Anzeigen.</li>
   {% endfor %}
 </ol>
+
+{% if answerable %}
+<form id="bulk-form" class="bulk-bar rehearsal-bulk" method="post" action="{{ url_for('rehearsals.respond_many') }}" hidden>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if show_past %}<input type="hidden" name="past" value="1">{% endif %}
+  <p class="bulk-count" id="bulk-count" role="status">Ausgewählte Proben</p>
+  <div class="bulk-actions">
+    <button class="btn primary" type="submit" name="status" value="yes">Bin dabei</button>
+    <button class="btn" type="submit" name="status" value="no" id="bulk-no">Kann nicht</button>
+  </div>
+  <button class="btn small bulk-clear" type="button" id="bulk-clear">Auswahl aufheben</button>
+</form>
+<script src="{{ url_for('static', filename='js/bulk-rehearsals.js') }}"></script>
+{% endif %}
 
 <section class="extra-rehearsal" aria-labelledby="extra-h">
   <h2 id="extra-h">Zusatzprobe</h2>

@@ -1245,39 +1245,54 @@ def remove_song_from_rehearsal(rehearsal_id, song_id):
 
 
 def set_response(rehearsal_id, member_id, status, late):
-    """Saves a yes/no answer. Returns True if this answer means the member now owes food.
+    """Saves a yes/no answer. Returns True if this answer means the member now owes food."""
+    with transaction() as cursor:
+        return _save_response(cursor, rehearsal_id, member_id, status, late)
 
-    Owing food: saying no after the deadline when you hadn't said no before.
-    Saying yes again (you come after all) drops the open food duty for this rehearsal.
+
+def set_responses(answers, member_id, status):
+    """Saves the same answer for several rehearsals, all or none. answers: [(rehearsal_id, late)].
+
+    Returns the ids of the rehearsals for which the member now owes food.
     """
     with transaction() as cursor:
+        return [
+            rehearsal_id for rehearsal_id, late in answers
+            if _save_response(cursor, rehearsal_id, member_id, status, late)
+        ]
+
+
+def _save_response(cursor, rehearsal_id, member_id, status, late):
+    """Owing food: saying no after the deadline when you hadn't said no before.
+
+    Saying yes again (you come after all) drops the open food duty for this rehearsal.
+    """
+    cursor.execute(
+        """SELECT status FROM rehearsal_responses
+           WHERE rehearsal_id = %s AND member_id = %s FOR UPDATE""",
+        (rehearsal_id, member_id),
+    )
+    row = cursor.fetchone()
+    previous = row["status"] if row else None
+    cursor.execute(
+        """INSERT INTO rehearsal_responses (rehearsal_id, member_id, status) VALUES (%s, %s, %s)
+           ON DUPLICATE KEY UPDATE status = %s""",
+        (rehearsal_id, member_id, status, status),
+    )
+    if status == "no" and previous != "no" and late:
         cursor.execute(
-            """SELECT status FROM rehearsal_responses
-               WHERE rehearsal_id = %s AND member_id = %s FOR UPDATE""",
-            (rehearsal_id, member_id),
+            """INSERT INTO food_duties (member_id, rehearsal_id, rehearsal_date)
+               SELECT %s, id, rehearsal_date FROM rehearsals WHERE id = %s""",
+            (member_id, rehearsal_id),
         )
-        row = cursor.fetchone()
-        previous = row["status"] if row else None
+        return True
+    if status == "yes":
         cursor.execute(
-            """INSERT INTO rehearsal_responses (rehearsal_id, member_id, status) VALUES (%s, %s, %s)
-               ON DUPLICATE KEY UPDATE status = %s""",
-            (rehearsal_id, member_id, status, status),
+            """DELETE FROM food_duties
+               WHERE member_id = %s AND rehearsal_id = %s AND settled_at IS NULL""",
+            (member_id, rehearsal_id),
         )
-        owes = False
-        if status == "no" and previous != "no" and late:
-            cursor.execute(
-                """INSERT INTO food_duties (member_id, rehearsal_id, rehearsal_date)
-                   SELECT %s, id, rehearsal_date FROM rehearsals WHERE id = %s""",
-                (member_id, rehearsal_id),
-            )
-            owes = True
-        elif status == "yes":
-            cursor.execute(
-                """DELETE FROM food_duties
-                   WHERE member_id = %s AND rehearsal_id = %s AND settled_at IS NULL""",
-                (member_id, rehearsal_id),
-            )
-        return owes
+    return False
 
 
 def list_member_instruments():

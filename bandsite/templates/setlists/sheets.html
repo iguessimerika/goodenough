@@ -7,7 +7,7 @@
     <a class="btn small" href="{{ url_for('setlists.detail', setlist_id=setlist.id) }}{{ '#set-' ~ current_set.id if current_set }}">Zurück</a>
     <span class="vw-title">{{ setlist.name }}<span> · {{ current_set.name if current_set else 'Alle Sets' }}</span></span>
 
-    <div class="ed-group" role="group" aria-label="Lieder">
+    <div class="ed-group vw-songs" role="group" aria-label="Lieder">
       <button type="button" class="btn small" id="vw-prev" aria-label="Vorheriges Lied">◀</button>
       <label class="sr-only" for="vw-jump">Zu Lied springen</label>
       <select id="vw-jump" class="vw-jump">

@@ -16,10 +16,29 @@
 
   // The header height changes when the tabs wrap; anchors use it so they don't land under the header.
   function measure() {
-    if (topbar) document.documentElement.style.setProperty('--topbar-h', topbar.offsetHeight + 'px');
+    if (!topbar) return;
+    // On a phone held sideways the header is not sticky and covers nothing.
+    const sticky = getComputedStyle(topbar).position === 'sticky';
+    document.documentElement.style.setProperty('--topbar-h', (sticky ? topbar.offsetHeight : 0) + 'px');
   }
   measure();
   if (topbar && 'ResizeObserver' in window) new ResizeObserver(measure).observe(topbar);
+
+  // Menu on small screens: one line to swipe. Start at the current page and fade the edge while there is more.
+  const tabs = document.querySelector('.tabs');
+  if (tabs) {
+    const fade = () => tabs.classList.toggle('has-more', tabs.scrollLeft + tabs.clientWidth < tabs.scrollWidth - 4);
+    const current = tabs.querySelector('[aria-current=page]');
+    if (current) {
+      const room = tabs.getBoundingClientRect();
+      const tab = current.getBoundingClientRect();
+      tabs.scrollLeft += tab.left - room.left - (room.width - tab.width) / 2;
+    }
+    tabs.addEventListener('scroll', fade, { passive: true });
+    window.addEventListener('resize', fade);
+    if (document.fonts) document.fonts.ready.then(fade);
+    fade();
+  }
 
   // Keeps the button above the bar for selected songs when that bar is on screen.
   // Returns false when there is no room left between that bar and the header.
