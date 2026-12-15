@@ -225,6 +225,40 @@ SCHEMA = [
         CONSTRAINT fk_pin_setlist FOREIGN KEY (setlist_id) REFERENCES setlists (id) ON DELETE CASCADE,
         CONSTRAINT fk_pin_member FOREIGN KEY (pinned_by) REFERENCES members (id) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    # What went well and what to improve, collected after a gig.
+    """CREATE TABLE IF NOT EXISTS retro_points (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        setlist_id INT NOT NULL,
+        kind VARCHAR(10) NOT NULL,
+        label VARCHAR(300) NOT NULL,
+        created_by INT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT fk_retro_setlist FOREIGN KEY (setlist_id) REFERENCES setlists (id) ON DELETE CASCADE,
+        CONSTRAINT fk_retro_member FOREIGN KEY (created_by) REFERENCES members (id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    """CREATE TABLE IF NOT EXISTS retro_votes (
+        point_id INT NOT NULL,
+        member_id INT NOT NULL,
+        PRIMARY KEY (point_id, member_id),
+        CONSTRAINT fk_rvote_point FOREIGN KEY (point_id) REFERENCES retro_points (id) ON DELETE CASCADE,
+        CONSTRAINT fk_rvote_member FOREIGN KEY (member_id) REFERENCES members (id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    # retro_point_id: set when the item was taken over from an earlier gig's retro. Unique, so every
+    # point ends up on one checklist only; deleting the item makes the point available again.
+    """CREATE TABLE IF NOT EXISTS checklist_items (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        setlist_id INT NOT NULL,
+        label VARCHAR(300) NOT NULL,
+        position INT NOT NULL,
+        member_id INT NULL,
+        retro_point_id INT NULL UNIQUE,
+        done_at DATETIME NULL,
+        done_by INT NULL,
+        CONSTRAINT fk_check_setlist FOREIGN KEY (setlist_id) REFERENCES setlists (id) ON DELETE CASCADE,
+        CONSTRAINT fk_check_member FOREIGN KEY (member_id) REFERENCES members (id) ON DELETE SET NULL,
+        CONSTRAINT fk_check_retro FOREIGN KEY (retro_point_id) REFERENCES retro_points (id) ON DELETE SET NULL,
+        CONSTRAINT fk_check_done_by FOREIGN KEY (done_by) REFERENCES members (id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
     """CREATE TABLE IF NOT EXISTS rehearsals (
         id INT AUTO_INCREMENT PRIMARY KEY,
         rehearsal_date DATE NOT NULL UNIQUE,
@@ -626,6 +660,9 @@ def list_setlists():
                   (SELECT COUNT(*) FROM setlist_sets s WHERE s.setlist_id = l.id) AS set_count,
                   (SELECT COUNT(*) FROM set_songs ss JOIN setlist_sets s ON s.id = ss.set_id
                     WHERE s.setlist_id = l.id) AS song_count,
+                  (SELECT COUNT(*) FROM checklist_items c WHERE c.setlist_id = l.id) AS check_count,
+                  (SELECT COUNT(*) FROM checklist_items c
+                    WHERE c.setlist_id = l.id AND c.done_at IS NOT NULL) AS check_done,
                   p.pinned_at IS NOT NULL AS is_pinned
            FROM setlists l
            LEFT JOIN pinned_setlists p ON p.setlist_id = l.id
@@ -777,6 +814,144 @@ def move_set(set_id, direction):
 
 def move_set_song(set_song_id, direction):
     return _move("set_songs", "set_id", set_song_id, direction)
+
+
+def place_set_song(setlist_id, set_song_id, set_id, before_id=None):
+    """Puts a song into a set of the same setlist: in front of the entry before_id, or at the end.
+
+    Returns "ok", "missing" (song or set is not in this setlist any more) or "duplicate" (the set
+    already has the song).
+    """
+    with transaction() as cursor:
+        # Locking the setlist first lets two people sort at the same time without mixing up positions.
+        cursor.execute("SELECT id FROM setlists WHERE id = %s FOR UPDATE", (setlist_id,))
+        cursor.fetchall()
+        cursor.execute("SELECT id FROM setlist_sets WHERE setlist_id = %s FOR UPDATE", (setlist_id,))
+        set_ids = {r["id"] for r in cursor.fetchall()}
+        cursor.execute("SELECT id, set_id, song_id FROM set_songs WHERE id = %s FOR UPDATE", (set_song_id,))
+        entry = cursor.fetchone()
+        if entry is None or entry["set_id"] not in set_ids or set_id not in set_ids:
+            return "missing"
+        cursor.execute(
+            "SELECT id, song_id FROM set_songs WHERE set_id = %s ORDER BY position, id FOR UPDATE", (set_id,)
+        )
+        others = [r for r in cursor.fetchall() if r["id"] != set_song_id]
+        if any(r["song_id"] == entry["song_id"] for r in others):
+            return "duplicate"
+        order = [r["id"] for r in others]
+        order.insert(order.index(before_id) if before_id in order else len(order), set_song_id)
+        cursor.execute("UPDATE set_songs SET set_id = %s WHERE id = %s", (set_id, set_song_id))
+        cursor.executemany(
+            "UPDATE set_songs SET position = %s WHERE id = %s",
+            [(position, row_id) for position, row_id in enumerate(order, start=1)],
+        )
+        return "ok"
+
+
+# --------------------------------------------------------------------- checklist of a setlist
+
+def list_checklist(setlist_id):
+    return fetch_all(
+        """SELECT c.id, c.label, c.member_id, m.name AS member_name, c.done_at, d.name AS done_by_name,
+                  l.id AS retro_setlist_id, l.name AS retro_setlist_name
+           FROM checklist_items c
+           LEFT JOIN members m ON m.id = c.member_id
+           LEFT JOIN members d ON d.id = c.done_by
+           LEFT JOIN retro_points p ON p.id = c.retro_point_id
+           LEFT JOIN setlists l ON l.id = p.setlist_id
+           WHERE c.setlist_id = %s
+           ORDER BY c.position, c.id""",
+        (setlist_id,),
+    )
+
+
+def get_check(check_id):
+    return fetch_one("SELECT id, setlist_id, label FROM checklist_items WHERE id = %s", (check_id,))
+
+
+def add_checks(setlist_id, labels, member_id=None, retro_point_id=None):
+    """Adds items at the end. Raises IntegrityError if the retro point is already on a checklist."""
+    with transaction() as cursor:
+        cursor.execute(
+            "SELECT COALESCE(MAX(position), 0) AS last FROM checklist_items WHERE setlist_id = %s", (setlist_id,)
+        )
+        last = cursor.fetchone()["last"]
+        cursor.executemany(
+            """INSERT INTO checklist_items (setlist_id, label, position, member_id, retro_point_id)
+               VALUES (%s, %s, %s, %s, %s)""",
+            [(setlist_id, label, last + i, member_id, retro_point_id) for i, label in enumerate(labels, start=1)],
+        )
+
+
+def update_check(check_id, label, member_id):
+    return execute("UPDATE checklist_items SET label = %s, member_id = %s WHERE id = %s", (label, member_id, check_id))
+
+
+def set_check_done(check_id, done, member_id):
+    """Ticks an item on or off. Ticking a finished item again keeps who did it first."""
+    if done:
+        return execute(
+            "UPDATE checklist_items SET done_at = NOW(), done_by = %s WHERE id = %s AND done_at IS NULL",
+            (member_id, check_id),
+        )
+    return execute("UPDATE checklist_items SET done_at = NULL, done_by = NULL WHERE id = %s", (check_id,))
+
+
+def delete_check(check_id):
+    return execute("DELETE FROM checklist_items WHERE id = %s", (check_id,))
+
+
+# --------------------------------------------------------------------- retro after a gig
+
+def list_retro_points(setlist_id, member_id):
+    """Points of one gig, most votes first, with whether member_id voted and where the point was taken to."""
+    return fetch_all(
+        """SELECT p.id, p.kind, p.label, m.name AS author,
+                  (SELECT COUNT(*) FROM retro_votes v WHERE v.point_id = p.id) AS votes,
+                  EXISTS (SELECT 1 FROM retro_votes v WHERE v.point_id = p.id AND v.member_id = %s) AS voted,
+                  l.id AS taken_id, l.name AS taken_name, c.done_at AS taken_done_at
+           FROM retro_points p
+           LEFT JOIN members m ON m.id = p.created_by
+           LEFT JOIN checklist_items c ON c.retro_point_id = p.id
+           LEFT JOIN setlists l ON l.id = c.setlist_id
+           WHERE p.setlist_id = %s
+           ORDER BY votes DESC, p.id""",
+        (member_id, setlist_id),
+    )
+
+
+def list_open_retro_points(setlist_id):
+    """Improvements and ideas from the other setlists that are not on any checklist yet."""
+    return fetch_all(
+        """SELECT p.id, p.label, l.name AS setlist_name,
+                  (SELECT COUNT(*) FROM retro_votes v WHERE v.point_id = p.id) AS votes
+           FROM retro_points p JOIN setlists l ON l.id = p.setlist_id
+           WHERE p.setlist_id <> %s AND p.kind IN ('better', 'idea')
+             AND NOT EXISTS (SELECT 1 FROM checklist_items c WHERE c.retro_point_id = p.id)
+           ORDER BY votes DESC, p.id""",
+        (setlist_id,),
+    )
+
+
+def get_retro_point(point_id):
+    return fetch_one("SELECT id, setlist_id, kind, label FROM retro_points WHERE id = %s", (point_id,))
+
+
+def add_retro_point(setlist_id, kind, label, member_id):
+    return insert(
+        "INSERT INTO retro_points (setlist_id, kind, label, created_by) VALUES (%s, %s, %s, %s)",
+        (setlist_id, kind, label, member_id),
+    )
+
+
+def delete_retro_point(point_id):
+    return execute("DELETE FROM retro_points WHERE id = %s", (point_id,))
+
+
+def set_retro_vote(point_id, member_id, voted):
+    if voted:
+        return execute("INSERT IGNORE INTO retro_votes (point_id, member_id) VALUES (%s, %s)", (point_id, member_id))
+    return execute("DELETE FROM retro_votes WHERE point_id = %s AND member_id = %s", (point_id, member_id))
 
 
 # --------------------------------------------------------------------- sheet music for setlists

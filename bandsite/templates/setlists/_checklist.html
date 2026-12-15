@@ -1,0 +1,88 @@
+<section class="prep" id="checklist" data-live aria-label="Vorbereitung">
+  <details id="checklist-details">
+    <summary>
+      <span class="prep-title">Vorbereitung</span>
+      {% if checks %}
+      <span class="prep-count">{{ checks_done }} von {{ checks|length }} erledigt</span>
+      <progress max="{{ checks|length }}" value="{{ checks_done }}" aria-hidden="true"></progress>
+      {% else %}
+      <span class="prep-count">Noch keine Checkliste</span>
+      {% endif %}
+      {% if open_points %}<span class="tag phase">{{ open_points|length }} aus früheren Retros</span>{% endif %}
+    </summary>
+
+    {% if checks %}
+    <ul class="checks">
+      {% for c in checks %}
+      <li class="{{ 'is-done' if c.done_at }}">
+        <form method="post" action="{{ url_for('setlists.tick_check', check_id=c.id) }}" class="check-tick">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" id="check-{{ c.id }}" name="done" value="{{ 0 if c.done_at else 1 }}" role="checkbox" aria-checked="{{ 'true' if c.done_at else 'false' }}">
+            <span class="box" aria-hidden="true"></span>
+            <span class="check-label">{{ c.label }}</span>
+          </button>
+        </form>
+        <div class="check-meta">
+          {% if c.member_name %}<span class="check-who">{{ c.member_name }}</span>{% endif %}
+          {% if c.done_at and c.done_by_name and c.done_by_name != c.member_name %}<span class="muted">erledigt von {{ c.done_by_name }}</span>{% endif %}
+          {% if c.retro_setlist_id %}<a class="muted" href="{{ url_for('setlists.detail', setlist_id=c.retro_setlist_id) }}#retro">aus der Retro zu {{ c.retro_setlist_name }}</a>{% endif %}
+        </div>
+        <details class="menu">
+          <summary class="btn small" aria-label="„{{ c.label }}“ ändern">Ändern</summary>
+          <form method="post" action="{{ url_for('setlists.update_check', check_id=c.id) }}" class="menu-panel menu-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="check-label-{{ c.id }}">Punkt</label>
+            <input id="check-label-{{ c.id }}" name="label" type="text" maxlength="300" value="{{ c.label }}" required>
+            <label for="check-who-{{ c.id }}">Wer kümmert sich?</label>
+            <select id="check-who-{{ c.id }}" name="member_id">
+              <option value="">Niemand Bestimmtes</option>
+              {% for m in members %}<option value="{{ m.id }}"{% if m.id == c.member_id %} selected{% endif %}>{{ m.name }}</option>{% endfor %}
+            </select>
+            <div class="menu-actions">
+              <button class="btn small primary" type="submit">Speichern</button>
+              <button class="btn small danger" type="submit" formnovalidate formaction="{{ url_for('setlists.delete_check', check_id=c.id) }}">Entfernen</button>
+            </div>
+          </form>
+        </details>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <form method="post" action="{{ url_for('setlists.add_standard_checks', setlist_id=setlist.id) }}" class="prep-start">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <p>Startet mit der Standardliste ({{ standard_checklist|length }} Punkte von Kabel bis Soundcheck) und passt sie an, oder schreibt unten eigene Punkte.</p>
+      <button class="btn primary" type="submit">Standardliste übernehmen</button>
+    </form>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('setlists.add_check', setlist_id=setlist.id) }}" class="check-add" data-focus="check-new">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="sr-only" for="check-new">Neuer Punkt</label>
+      <input id="check-new" name="label" type="text" maxlength="300" placeholder="Neuer Punkt" required autocomplete="off">
+      <label class="sr-only" for="check-new-who">Wer kümmert sich?</label>
+      <select id="check-new-who" name="member_id">
+        <option value="">Wer? (optional)</option>
+        {% for m in members %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}
+      </select>
+      <button class="btn" type="submit">Hinzufügen</button>
+    </form>
+
+    {% if open_points %}
+    <div class="carry">
+      <h3>Beim letzten Mal vorgenommen</h3>
+      <p class="hint">Offene Punkte aus den Retros eurer anderen Setlists. Was ihr übernehmt, steht oben auf der Checkliste.</p>
+      <ul>
+        {% for p in open_points %}
+        <li>
+          <span>{{ p.label }} <span class="muted small">{{ p.setlist_name }}{% if p.votes %}, {{ p.votes }}× zugestimmt{% endif %}</span></span>
+          <form method="post" action="{{ url_for('setlists.take_retro_point', setlist_id=setlist.id, point_id=p.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn small" type="submit" aria-label="„{{ p.label }}“ auf die Checkliste übernehmen">Übernehmen</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </details>
+</section>

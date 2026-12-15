@@ -6,7 +6,7 @@ Made for Railway.
 
 **Status:** the *Song* area is done (create, edit, delete, search, filter, YouTube, sheet-music PDFs with shared notes).
 *Band member* (list) and *Keywords* (manage Phase and Mood) are kept simple.
-*Setlist* is done, including the sheet music of a set opened in running order.
+*Setlist* is done: sheet music of a set opened in running order, drag and drop, preparation checklist, retro after the gig.
 *Rehearsal* is done: rehearsal day from Settings planned automatically, yes/no answers, food duty for late cancellations.
 *Questionnaire* shows a placeholder.
 
@@ -43,9 +43,21 @@ Check the connection any time with `python -m bandsite.db`.
 ## Where do I change what?
 
 - Landing page texts: `bandsite/band_info.py`
+- Standard gig checklist: `STANDARD_CHECKLIST` in `bandsite/band_info.py`
 - Look: `bandsite/static/css/style.css`
 - All SQL: `bandsite/db.py`
 - Default Phase/Mood values: `DEFAULT_KEYWORDS` in `bandsite/db.py` (or the Keywords tab)
+
+## Setlists
+
+- **Order:** drag a song by its dotted handle (mouse, finger or pen), within a set or into another one. The arrows
+  and the *Anderes Set* menu do the same without dragging. A set can contain each song only once.
+- **Vorbereitung:** a checklist per setlist, optionally with a person per item. An empty one can start from the standard list.
+- **Retro:** after the gig, collect what went well, what to improve and ideas; everyone can agree with a point.
+  Improvements and ideas show up in the *Vorbereitung* of the other setlists until someone takes them over to a checklist;
+  the retro then shows where a point went and whether it is done. Removing the checklist item opens the point again.
+- These forms save in the background (`static/js/setlist-detail.js`) and still work as normal forms without JavaScript.
+  Dragging uses SortableJS (MIT), stored in `static/js/vendor/`.
 
 ## Sheet music for a gig
 

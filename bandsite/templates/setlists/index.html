@@ -16,6 +16,7 @@
       <div class="tags">
         <span class="tag">{{ l.set_count }} Set{{ '' if l.set_count == 1 else 's' }}</span>
         <span class="tag">{{ l.song_count }} {{ 'Lied' if l.song_count == 1 else 'Lieder' }}</span>
+        {% if l.check_count %}<span class="tag">Vorbereitung {{ l.check_done }}/{{ l.check_count }}</span>{% endif %}
       </div>
     </div>
     <form method="post" action="{{ url_for('setlists.pin', setlist_id=l.id) }}">
