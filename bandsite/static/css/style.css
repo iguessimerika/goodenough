@@ -132,6 +132,18 @@ select::-ms-expand { display: none; }
 textarea { min-height: 7rem; resize: vertical; }
 input[type=file] { font: inherit; font-size: .95rem; color: var(--muted); }
 input[type=file]::file-selector-button { font: inherit; font-weight: 600; margin-right: .75rem; padding: .5rem 1rem; border: 1.5px solid var(--ink); border-radius: 0; background: transparent; color: var(--ink); cursor: pointer; }
+/* Password with the eye button (password-toggle.js) */
+.password-field { position: relative; }
+.password-field input { padding-right: 3.25rem; }
+.password-field input::-ms-reveal { display: none; } /* Edge brings its own eye */
+.password-toggle {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 2.75rem; padding: 0;
+  display: grid; place-items: center; background: none; border: 0; color: var(--field-text); cursor: pointer;
+}
+.password-toggle:hover { color: var(--accent-text); }
+.password-toggle svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.password-toggle .slash { display: none; }
+.password-toggle.is-visible .slash { display: inline; }
 .field { margin-bottom: 1.25rem; }
 .hint { font-size: .875rem; color: var(--muted); margin: .3rem 0 0; }
 fieldset { border: 0; padding: 0; margin: 0 0 1.25rem; }
