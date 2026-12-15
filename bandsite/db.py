@@ -290,6 +290,7 @@ SCHEMA = [
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
     # One rating per song and day, shared by the band. practiced_on is stored as well, so "Clean up" can
     # delete old rehearsals without losing when a song was last played.
+    # Constraint names are unique per database in MySQL, and fk_rating_song is already taken in the live one.
     """CREATE TABLE IF NOT EXISTS rehearsal_ratings (
         id INT AUTO_INCREMENT PRIMARY KEY,
         song_id INT NOT NULL,
@@ -300,10 +301,10 @@ SCHEMA = [
         rated_by INT NULL,
         updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         UNIQUE KEY uq_song_day (song_id, practiced_on),
-        CONSTRAINT fk_rating_song FOREIGN KEY (song_id) REFERENCES songs (id) ON DELETE CASCADE,
-        CONSTRAINT fk_rating_rehearsal FOREIGN KEY (rehearsal_id) REFERENCES rehearsals (id) ON DELETE SET NULL,
-        CONSTRAINT fk_rating_value FOREIGN KEY (value_id) REFERENCES keyword_values (id) ON DELETE SET NULL,
-        CONSTRAINT fk_rating_member FOREIGN KEY (rated_by) REFERENCES members (id) ON DELETE SET NULL
+        CONSTRAINT fk_rehearsal_ratings_song FOREIGN KEY (song_id) REFERENCES songs (id) ON DELETE CASCADE,
+        CONSTRAINT fk_rehearsal_ratings_rehearsal FOREIGN KEY (rehearsal_id) REFERENCES rehearsals (id) ON DELETE SET NULL,
+        CONSTRAINT fk_rehearsal_ratings_value FOREIGN KEY (value_id) REFERENCES keyword_values (id) ON DELETE SET NULL,
+        CONSTRAINT fk_rehearsal_ratings_member FOREIGN KEY (rated_by) REFERENCES members (id) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
     # Kept apart from rehearsals so "Clean up" can delete old rehearsals without losing who still owes food.
     """CREATE TABLE IF NOT EXISTS food_duties (
