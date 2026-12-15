@@ -8,7 +8,10 @@ from flask import Blueprint, abort, current_app, flash, jsonify, redirect, rende
 from flask_login import current_user, login_required
 
 from .. import db, pdf_notes
+from ..dates import datum
+from ..ratings import SORTS, add_levels, attach_ratings, rating_values
 from ..utils import clean_annotations, split_video_title, youtube_id
+from .rehearsals import today, todays_rehearsal
 
 bp = Blueprint("songs", __name__)
 
@@ -67,7 +70,7 @@ def _read_form(form, options):
         if len(youtube_url) > 500:
             errors.append("Der YouTube-Link ist zu lang.")
         elif not youtube_id(youtube_url):
-            errors.append("I don't recognise that YouTube link. Copy the address from the address bar or use Share.")
+            errors.append("Diesen YouTube-Link erkenne ich nicht. Kopier die Adresse aus der Adresszeile oder nimm „Teilen“.")
 
     allowed_singers = {m["id"] for m in options["members"]}
     singer_ids = [int(x) for x in form.getlist("singers") if x.isdigit() and int(x) in allowed_singers]
@@ -91,7 +94,11 @@ def index():
     search = request.args.get("q", "").strip()
     phase_id = request.args.get("phase", type=int)
     mood_id = request.args.get("mood", type=int)
-    songs = [_with_video(s) for s in db.list_songs(search, phase_id, mood_id)]
+    sort = request.args.get("sort") if request.args.get("sort") in SORTS else None
+    values = rating_values()
+    songs = attach_ratings([_with_video(s) for s in db.list_songs(search, phase_id, mood_id)], values)
+    if sort:
+        songs.sort(key=SORTS[sort][1])
     return render_template(
         "songs/index.html",
         songs=songs,
@@ -99,6 +106,10 @@ def index():
         phase_id=phase_id,
         mood_id=mood_id,
         filtered=bool(search or phase_id or mood_id),
+        sort=sort,
+        sorts=[(key, label) for key, (label, _) in SORTS.items()],
+        rating_values=values,
+        rehearsal_today=todays_rehearsal(),
         **options,
     )
 
@@ -110,6 +121,7 @@ def _bulk_back():
         q=request.form.get("q") or None,
         phase=request.form.get("phase") or None,
         mood=request.form.get("mood") or None,
+        sort=request.form.get("sort") or None,
     )
 
 
@@ -224,7 +236,79 @@ def youtube_info():
 @bp.get("/songs/<int:song_id>")
 def detail(song_id):
     song = db.get_song(song_id) or abort(404)
-    return render_template("songs/detail.html", song=_with_video(song))
+    attach_ratings([song], rating_values())
+    return render_template("songs/detail.html", song=_with_video(song), tab="info")
+
+
+# ---------------------------------------------------------------- rating after rehearsing a song
+
+@bp.get("/songs/<int:song_id>/rate")
+def rate(song_id):
+    """The "Bewerten" tab. Today's rehearsal is chosen automatically; ?rehearsal=<id> or =none overrides it."""
+    song = db.get_song(song_id) or abort(404)
+    current = todays_rehearsal()
+    rehearsals = db.list_rateable_rehearsals(today())
+    wanted = request.args.get("rehearsal", "")
+    chosen = current
+    if wanted == "none":
+        chosen = None
+    elif wanted.isdigit():
+        chosen = next((r for r in rehearsals if r["id"] == int(wanted)), current)
+
+    values = rating_values()
+    history = add_levels(db.list_ratings_for_song(song_id), values)
+    day = chosen["rehearsal_date"] if chosen else today()
+    return render_template(
+        "songs/detail.html",
+        song=song,
+        tab="rate",
+        rating_values=values,
+        rehearsals=rehearsals,
+        chosen=chosen,
+        rehearsal_today=current,
+        existing=next((r for r in history if r["practiced_on"] == day), None),
+        history=history,
+    )
+
+
+@bp.post("/songs/<int:song_id>/rate")
+def save_rating(song_id):
+    """Saves a rating from the song's tab, the song list (back=index) or a rehearsal (back=rehearsal)."""
+    song = db.get_song(song_id) or abort(404)
+    back = request.form.get("back")
+    raw = request.form.get("rehearsal_id", "")
+    if raw == "today":
+        rehearsal = todays_rehearsal()
+    elif raw.isdigit():
+        rehearsal = next((r for r in db.list_rateable_rehearsals(today(), limit=1000) if r["id"] == int(raw)), None)
+    else:
+        rehearsal = None
+
+    value = next((v for v in rating_values() if str(v["id"]) == request.form.get("value_id")), None)
+    if value is None:
+        flash("Wähl eine Bewertung aus.", "error")
+    elif raw.isdigit() and rehearsal is None:
+        flash("Für diese Probe kann man nichts bewerten. Sie ist abgesagt, gelöscht oder kommt erst noch.", "error")
+    else:
+        day = rehearsal["rehearsal_date"] if rehearsal else today()
+        note = " ".join(request.form["note"].split())[:300] if "note" in request.form else ...
+        db.save_rating(song_id, value["id"], current_user.id, day, rehearsal["id"] if rehearsal else None, note)
+        if back != "rehearsal":
+            where = f"Probe am {datum(day, '%a, %d. %b')}" if rehearsal else "heute, ohne Probe"
+            flash(f"„{song['title']}“: {value['label']} ({where}).", "ok")
+
+    if back == "index":
+        return redirect(_bulk_back() + f"#practice-{song_id}")
+    if back == "rehearsal" and raw.isdigit():
+        return redirect(url_for("rehearsals.detail", rehearsal_id=int(raw)) + "#rate-songs")
+    return redirect(url_for("songs.rate", song_id=song_id, rehearsal=rehearsal["id"] if rehearsal else "none"))
+
+
+@bp.post("/ratings/<int:rating_id>/delete")
+def delete_rating(rating_id):
+    rating = db.get_rating(rating_id) or abort(404)
+    db.delete_rating(rating_id)
+    return redirect(url_for("songs.rate", song_id=rating["song_id"]))
 
 
 @bp.route("/songs/<int:song_id>/edit", methods=["GET", "POST"])

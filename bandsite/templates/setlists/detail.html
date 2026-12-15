@@ -32,7 +32,7 @@
 
 {% include "setlists/_checklist.html" %}
 
-{# Everything inside a data-live section is refreshed by setlist-detail.js without reloading the page. #}
+{# Everything inside a data-live section is refreshed by live.js without reloading the page. #}
 <div id="sets" data-live>
 {% for one_set in setlist.sets %}
 <section class="set" id="set-{{ one_set.id }}" aria-labelledby="set-title-{{ one_set.id }}">
@@ -149,7 +149,6 @@
 
 {% include "setlists/_retro.html" %}
 
-<div class="toast" id="toast" role="status" hidden></div>
 <script src="{{ url_for('static', filename='js/vendor/sortable-1.15.6.min.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/setlist-detail.js') }}" defer></script>
 {% endblock %}

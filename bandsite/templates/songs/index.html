@@ -1,5 +1,6 @@
 {% extends "app_base.html" %}
 {% block title %}Lieder · {{ band.name }}{% endblock %}
+{% from "songs/_rating.html" import chip, trend, buttons %}
 {% block content %}
 <div class="page-head">
   <h1>Lieder <small>{{ songs|length }}{% if filtered %} gefunden{% endif %}</small></h1>
@@ -19,11 +20,20 @@
     <option value="">Alle Stimmungen</option>
     {% for m in moods %}<option value="{{ m.id }}"{% if mood_id == m.id %} selected{% endif %}>{{ m.label }}</option>{% endfor %}
   </select>
+  <label class="sr-only" for="f-sort">Sortieren</label>
+  <select id="f-sort" name="sort">
+    <option value="">Titel A–Z</option>
+    {% for key, label in sorts %}<option value="{{ key }}"{% if sort == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
   <span>
-    <button class="btn" type="submit">Filtern</button>
-    {% if filtered %}<a href="{{ url_for('songs.index') }}">Zurücksetzen</a>{% endif %}
+    <button class="btn" type="submit">Anwenden</button>
+    {% if filtered or sort %}<a href="{{ url_for('songs.index') }}">Zurücksetzen</a>{% endif %}
   </span>
 </form>
+
+{% if rehearsal_today %}
+<p class="today-callout"><strong>Heute ist Probe.</strong> <a href="{{ url_for('rehearsals.detail', rehearsal_id=rehearsal_today.id) }}#rate-songs">Alle Lieder der Probe bewerten</a></p>
+{% endif %}
 
 {% if songs %}
 <div class="bulk-toolbar">
@@ -46,6 +56,28 @@
         {% if s.capo %}<span class="tag">Capo {{ s.capo }}</span>{% endif %}
         {% if s.document_count %}<span class="tag">{{ s.document_count }} Noten-PDF{{ '' if s.document_count == 1 else 's' }}</span>{% endif %}
       </div>
+      <div class="practice" id="practice-{{ s.id }}" data-live>
+        {% if s.last_rating %}
+        <span title="{{ s.last_rating.practiced_on|datum('%A, %d. %B %Y') }}">Geprobt {{ s.last_rating.practiced_on|days_ago }}</span>
+        {{ chip(s.last_rating) }}
+        {{ trend(s.ratings) }}
+        {% else %}
+        <span class="muted">Noch nie bewertet</span>
+        {% endif %}
+        <details class="menu menu-left">
+          <summary class="btn small" aria-label="{{ s.title }} bewerten">Bewerten</summary>
+          <form method="post" action="{{ url_for('songs.save_rating', song_id=s.id) }}" class="menu-panel">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="back" value="index">
+            <input type="hidden" name="rehearsal_id" value="today">
+            <input type="hidden" name="q" value="{{ q }}">
+            <input type="hidden" name="phase" value="{{ phase_id or '' }}">
+            <input type="hidden" name="mood" value="{{ mood_id or '' }}">
+            <input type="hidden" name="sort" value="{{ sort or '' }}">
+            {{ buttons(rating_values) }}
+          </form>
+        </details>
+      </div>
     </div>
     <div>
       {% if s.youtube_id %}
@@ -61,6 +93,7 @@
   <input type="hidden" name="q" value="{{ q }}">
   <input type="hidden" name="phase" value="{{ phase_id or '' }}">
   <input type="hidden" name="mood" value="{{ mood_id or '' }}">
+  <input type="hidden" name="sort" value="{{ sort or '' }}">
   <p class="bulk-count" id="bulk-count" role="status">Ausgewählte Lieder</p>
   <fieldset class="bulk-tags">
     <legend>Phase &amp; Stimmung</legend>

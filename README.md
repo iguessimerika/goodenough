@@ -46,7 +46,7 @@ Check the connection any time with `python -m bandsite.db`.
 - Standard gig checklist: `STANDARD_CHECKLIST` in `bandsite/band_info.py`
 - Look: `bandsite/static/css/style.css`
 - All SQL: `bandsite/db.py`
-- Default Phase/Mood values: `DEFAULT_KEYWORDS` in `bandsite/db.py` (or the Keywords tab)
+- Default Phase/Mood/Bewertung values: `DEFAULT_KEYWORDS` in `bandsite/db.py` (or the Keywords tab)
 
 ## Setlists
 
@@ -56,7 +56,7 @@ Check the connection any time with `python -m bandsite.db`.
 - **Retro:** after the gig, collect what went well, what to improve and ideas; everyone can agree with a point.
   Improvements and ideas show up in the *Vorbereitung* of the other setlists until someone takes them over to a checklist;
   the retro then shows where a point went and whether it is done. Removing the checklist item opens the point again.
-- These forms save in the background (`static/js/setlist-detail.js`) and still work as normal forms without JavaScript.
+- These forms save in the background (`static/js/live.js`) and still work as normal forms without JavaScript.
   Dragging uses SortableJS (MIT), stored in `static/js/vendor/`.
 
 ## Sheet music for a gig
@@ -89,6 +89,16 @@ appear, so the order on screen always matches the setlist.
   `outlook()` in `bandsite/views/rehearsals.py` and uses the members' instruments.
 - Past rehearsals are hidden; **Clean up past rehearsals** deletes them (food duties are kept).
 - Each rehearsal can have a setlist, single songs and notes.
+
+## Ratings
+
+- A song is rated once per rehearsal by the whole band (rating again replaces it). The values are the keyword *Bewertung*,
+  sorted from good to bad; the order decides the colour.
+- Where: the *Bewerten* tab of a song (with a note and the history), directly in the song list, or on the page of a
+  rehearsal that is today or over (all songs of its setlist and single songs, one tap each).
+- Today's rehearsal is filled in automatically and the song is listed in it. Without a rehearsal, today's date counts.
+- The song list shows when a song was last rated and can be sorted by *Lange nicht geprobt* and *Braucht noch Übung*.
+- Ratings keep their date, so they survive **Clean up past rehearsals**.
 
 ## Good to know
 
