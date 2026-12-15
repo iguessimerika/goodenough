@@ -99,6 +99,8 @@ appear, so the order on screen always matches the setlist.
 - Today's rehearsal is filled in automatically and the song is listed in it. Without a rehearsal, today's date counts.
 - The song list shows when a song was last rated and can be sorted by *Lange nicht geprobt* and *Braucht noch Übung*.
 - Ratings keep their date, so they survive **Clean up past rehearsals**.
+- Ratings from the previous system (table `song_ratings`, 1–5) are copied once on start, without a rehearsal:
+  5 = Mega, 4 = Nice, 3 = Ok, 2 = Naja, 1 = Oida.
 
 ## Good to know
 
