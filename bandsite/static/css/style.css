@@ -208,7 +208,7 @@ html { scroll-padding-top: var(--topbar-h, 0px); }
 .sheet .below { margin: 1.25rem 0 0; font-size: .95rem; }
 
 /* Songs */
-.filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: .5rem; align-items: center; margin-bottom: 2rem; }
+.filters { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)) auto; gap: .5rem; align-items: center; margin-bottom: 2rem; }
 .page-head + .filters { padding: 0 0 2.25rem; }
 .filters a { white-space: nowrap; font-size: .9rem; margin-left: .5rem; }
 @media (max-width: 760px) { .filters { grid-template-columns: 1fr 1fr; } .filters input[type=search] { grid-column: 1 / -1; } }
@@ -436,6 +436,51 @@ body.editor-page input, body.editor-page textarea, body.editor-page select { -we
 @media (max-width: 560px) {
   .can-drag .set-songs.sortable li { grid-template-columns: 2.25rem 2rem minmax(0, 1fr); }
   .can-drag .set-songs.sortable .set-song-tools { grid-column: 1 / -1; padding-left: 2.25rem; }
+}
+
+/* Ratings: level 1 (best) to 5 (worst), 0 = value was deleted */
+.level-0 { --level: #8b897f; --on-level: #121211; }
+.level-1 { --level: #1f7a46; --on-level: #fff; }
+.level-2 { --level: #93c65b; --on-level: #121211; }
+.level-3 { --level: #f2cc3d; --on-level: #121211; }
+.level-4 { --level: #f2913d; --on-level: #121211; }
+.level-5 { --level: #b3261e; --on-level: #fff; }
+.rating { display: inline-block; padding: .1rem .55rem; font-size: .85rem; font-weight: 700; background: var(--level); color: var(--on-level); }
+.trend { display: inline-flex; gap: 3px; vertical-align: middle; }
+.trend span { width: .55rem; height: 1.1rem; background: var(--level); }
+.rate-btn { font: inherit; font-weight: 700; padding: .5rem .9rem; min-height: 2.75rem; border: 1.5px solid var(--ink); border-bottom: 6px solid var(--level); background: var(--white); color: var(--ink); cursor: pointer; }
+.rate-btn:hover, .rate-btn[aria-pressed=true], input:checked + .rate-btn { background: var(--level); color: var(--on-level); }
+.practice { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; margin-top: .6rem; font-size: .95rem; }
+.practice form { margin: 0; }
+.menu-left .menu-panel { right: auto; left: 0; }
+.menu-panel > .rate-btn { border: 0; border-left: 10px solid var(--level); min-height: 2.9rem; }
+.menu-panel > .rate-btn:hover, .menu-panel > .rate-btn:focus-visible { background: var(--level); color: var(--on-level); }
+.today-callout { margin: 0 0 1.5rem; padding: .8rem 1.1rem; max-width: none; background: var(--white); border-left: 8px solid var(--signal); }
+.song-tabs { display: flex; gap: .25rem 1.75rem; margin-bottom: 2rem; border-bottom: 1.5px solid var(--rule); }
+.song-tabs a { padding: .5rem 0 .7rem; font-weight: 600; font-size: 1.1rem; text-decoration: none; color: var(--muted); border-bottom: 5px solid transparent; }
+.song-tabs a:hover { color: var(--ink); }
+.song-tabs a[aria-current=page] { color: var(--ink); font-weight: 800; border-bottom-color: var(--signal); }
+.rate-choices { display: flex; flex-wrap: wrap; gap: .5rem; }
+.rate-choices label { margin: 0; position: relative; }
+.rate-choices input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.rate-choices .rate-btn { display: grid; place-items: center; min-width: 5rem; min-height: 3.5rem; font-size: 1.15rem; }
+.rate-choices input:focus-visible + .rate-btn { outline: 3px solid var(--signal); outline-offset: 2px; }
+.rating-history { list-style: none; margin: .75rem 0 0; padding: 0; }
+.rating-history li { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: .7rem 0; border-bottom: 1px solid var(--line); }
+.rating-history li > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .7rem; min-width: 0; }
+.rating-history p { flex-basis: 100%; margin: .2rem 0 0; overflow-wrap: anywhere; }
+.rating-history form { margin: 0; }
+.rating-summary { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0 0; }
+.rate-list { list-style: none; margin: .75rem 0; padding: 0; }
+.rate-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1rem; padding: .8rem 0; border-bottom: 1px solid var(--line); }
+.rate-list form { display: flex; gap: .3rem; margin: 0; }
+.rate-list .rate-note { flex-basis: 100%; font-size: .9rem; }
+.is-rated .rate-btn[aria-pressed=false] { opacity: .55; }
+.is-rated .rate-btn[aria-pressed=false]:hover { opacity: 1; }
+@media (max-width: 560px) {
+  .rate-list form { width: 100%; }
+  .rate-list .rate-btn { flex: 1; padding: .5rem .2rem; }
+  .rate-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); }
 }
 
 /* Setlist sheet-music view */

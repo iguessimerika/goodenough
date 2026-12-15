@@ -1,78 +1,10 @@
-// Setlist page: drag and drop between sets, and forms that save without reloading the page.
-//
-// Every form inside a [data-live] section is sent in the background. The server answers with the normal
-// page, and only that section is replaced from it. So the page works the same without this script.
+// Setlist page: drag and drop between sets. Saving in the background comes from live.js.
 (() => {
   'use strict';
 
+  const { live } = window;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const toast = document.getElementById('toast');
   let sortables = [];
-  let busy = false;
-  let toastTimer;
-
-  function say(text) {
-    toast.textContent = text;
-    toast.hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { toast.hidden = true; }, 6000);
-  }
-
-  // ------------------------------------------------------------ saving
-
-  function replaceSection(section, fresh, focusId) {
-    const wasOpen = new Map();
-    section.querySelectorAll('details[id]').forEach((d) => wasOpen.set(d.id, d.open));
-    section.innerHTML = fresh.innerHTML;
-    section.querySelectorAll('details[id]').forEach((d) => {
-      if (wasOpen.has(d.id)) d.open = wasOpen.get(d.id);
-    });
-    let target = focusId && document.getElementById(focusId);
-    // An arrow button is disabled once the song is at the end: go on with its neighbour.
-    if (target && target.disabled) target = target.parentElement.querySelector('button:not([disabled])');
-    if (target) target.focus({ preventScroll: true });
-  }
-
-  // Returns true when the server answered and the section shows the saved state.
-  async function save(section, url, data, focusId) {
-    if (busy) return false;
-    busy = true;
-    section.setAttribute('aria-busy', 'true');
-    sortables.forEach((s) => s.option('disabled', true));
-    try {
-      const response = await fetch(url, { method: 'POST', body: data, credentials: 'same-origin' });
-      if (response.status >= 500) throw new Error('server');
-      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-      const fresh = page.getElementById(section.id);
-      if (!fresh) { // signed out, or someone else deleted it: show what the server has now
-        window.location.reload();
-        return true;
-      }
-      replaceSection(section, fresh, focusId);
-      const messages = [...page.querySelectorAll('.flash')].map((m) => m.textContent.trim());
-      if (messages.length) say(messages.join(' '));
-      return true;
-    } catch (_) {
-      say('Nicht gespeichert. Prüf deine Verbindung und versuch es noch einmal.');
-      return false;
-    } finally {
-      busy = false;
-      section.removeAttribute('aria-busy');
-      setUpSorting();
-    }
-  }
-
-  document.addEventListener('submit', (event) => {
-    const form = event.target;
-    const button = event.submitter;
-    const section = form.closest('[data-live]');
-    if (!section || event.defaultPrevented) return; // app.js asked first and the answer was no
-    event.preventDefault();
-    const data = new FormData(form);
-    if (button && button.name) data.set(button.name, button.value);
-    const url = button && button.hasAttribute('formaction') ? button.formAction : form.action;
-    save(section, url, data, form.dataset.focus || (document.activeElement && document.activeElement.id));
-  });
 
   // ------------------------------------------------------------ drag and drop
 
@@ -135,7 +67,7 @@
         const { list: oldList, next: oldNext } = origin;
         if (blocked) { // dropped on a set that already has the song: nothing should move
           oldList.insertBefore(item, oldNext);
-          say('Das Lied ist schon in diesem Set.');
+          live.say('Das Lied ist schon in diesem Set.');
           return;
         }
         if (event.from === event.to && event.oldDraggableIndex === event.newDraggableIndex) return;
@@ -145,27 +77,16 @@
         data.set('set_id', event.to.dataset.setId);
         const next = nextSong(item);
         if (next) data.set('before_id', next.dataset.id);
-        const saved = await save(section, item.querySelector('form').dataset.place, data);
+        const saved = await live.save(section, item.querySelector('form').dataset.place, data);
         if (!saved) oldList.insertBefore(item, oldNext); // back to where it was
       },
     }));
   }
   setUpSorting();
+  document.addEventListener('live:start', () => sortables.forEach((s) => s.option('disabled', true)));
+  document.addEventListener('live:end', setUpSorting); // the lists may have been replaced
 
-  // ------------------------------------------------------------ small menus and links to a section
-
-  document.addEventListener('click', (event) => {
-    document.querySelectorAll('details.menu[open]').forEach((menu) => {
-      if (!menu.contains(event.target)) menu.open = false;
-    });
-  });
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    document.querySelectorAll('details.menu[open]').forEach((menu) => {
-      menu.open = false;
-      menu.querySelector('summary').focus();
-    });
-  });
+  // ------------------------------------------------------------ links to a section
 
   function openLinkedSection() {
     const id = window.location.hash.slice(1);

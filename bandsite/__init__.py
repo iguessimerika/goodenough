@@ -42,6 +42,7 @@ def create_app():
     login_manager.login_message = "Bitte melde dich an."
 
     from . import db, user  # noqa: F401  (user registers the login loader)
+    from .ratings import days_ago
     from .views import auth, keywords, main, rehearsals, settings, setlists, songs
 
     app.teardown_appcontext(db.close_db)
@@ -60,6 +61,7 @@ def create_app():
     # Called from app_base.html, so only pages for signed-in members ask the database.
     app.jinja_env.globals["pinned_setlists"] = db.list_pinned_setlists
     app.add_template_filter(datum, "datum")
+    app.add_template_filter(lambda day: days_ago(day, rehearsals.today()), "days_ago")
     # Keyword names are stored in English (the code looks them up by name); show them in German.
     app.add_template_filter(lambda name: {"Mood": "Stimmung"}.get(name, name), "kw_name")
 

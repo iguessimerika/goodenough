@@ -1,0 +1,57 @@
+{% from "songs/_rating.html" import chip, trend %}
+<div id="rate" class="detail-grid" data-live>
+  <section class="block" aria-labelledby="rate-h">
+    <h2 id="rate-h">Wie lief’s?</h2>
+    <form method="post" action="{{ url_for('songs.save_rating', song_id=song.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="rate-rehearsal">Probe</label>
+        <select id="rate-rehearsal" name="rehearsal_id" data-reload="rehearsal">
+          <option value="">Keine Probe</option>
+          {% for r in rehearsals %}<option value="{{ r.id }}"{% if chosen and chosen.id == r.id %} selected{% endif %}>{% if rehearsal_today and r.id == rehearsal_today.id %}Heute, {% endif %}{{ r.rehearsal_date|datum('%a, %d. %b %Y') }}</option>{% endfor %}
+        </select>
+        <p class="hint">{% if chosen %}Das Lied wird auch in dieser Probe vermerkt.{% elif rehearsal_today %}Ohne Probe zählt das heutige Datum.{% else %}Heute ist keine Probe eingetragen. Wähl eine aus oder lass das Feld leer, dann zählt das heutige Datum.{% endif %}</p>
+      </div>
+      <fieldset>
+        <legend>Bewertung</legend>
+        <div class="rate-choices">
+          {% for v in rating_values %}
+          <label><input type="radio" name="value_id" value="{{ v.id }}" required{% if existing and existing.value_id == v.id %} checked{% endif %}><span class="rate-btn level-{{ v.level }}">{{ v.label }}</span></label>
+          {% else %}
+          <p class="muted">Es gibt keine Werte. Leg unter <a href="{{ url_for('keywords.index') }}">Schlüsselwörter</a> welche bei „Bewertung“ an.</p>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <div class="field">
+        <label for="rate-note">Notiz (optional)</label>
+        <input id="rate-note" name="note" type="text" maxlength="300" value="{{ existing.note or '' if existing else '' }}" placeholder="z. B. Bridge sitzt noch nicht" autocomplete="off">
+      </div>
+      <button class="btn primary" type="submit">{{ 'Bewertung ändern' if existing else 'Bewertung speichern' }}</button>
+    </form>
+  </section>
+
+  <section class="block" aria-labelledby="history-h">
+    <h2 id="history-h">Verlauf</h2>
+    {% if history %}
+    {{ trend(history) }}
+    <ul class="rating-history">
+      {% for r in history %}
+      <li>
+        <div>
+          {{ chip(r) }}
+          {% if r.rehearsal_id %}<a href="{{ url_for('rehearsals.detail', rehearsal_id=r.rehearsal_id) }}">{{ r.practiced_on|datum('%a, %d. %b %Y') }}</a>{% else %}<span>{{ r.practiced_on|datum('%a, %d. %b %Y') }}</span>{% endif %}
+          {% if r.rated_by_name %}<span class="muted small">von {{ r.rated_by_name }}</span>{% endif %}
+          {% if r.note %}<p>{{ r.note }}</p>{% endif %}
+        </div>
+        <form method="post" action="{{ url_for('songs.delete_rating', rating_id=r.id) }}" data-confirm="Bewertung vom {{ r.practiced_on|datum('%d. %b') }} löschen?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="linkbutton small" type="submit" aria-label="Bewertung vom {{ r.practiced_on|datum('%d. %b') }} löschen">Löschen</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">Noch keine Bewertungen. Hier seht ihr dann, wie sich das Lied von Probe zu Probe entwickelt.</p>
+    {% endif %}
+  </section>
+</div>

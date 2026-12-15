@@ -1,5 +1,6 @@
 {% extends "app_base.html" %}
 {% block title %}Probe {{ r.rehearsal_date|datum('%d. %b') }} · {{ band.name }}{% endblock %}
+{% from "songs/_rating.html" import buttons, chip %}
 {% block content %}
 {% set state_labels = {'yes': 'Findet statt', 'maybe': 'Vielleicht', 'no': 'Zu wenige', 'cancelled': 'Abgesagt'} %}
 {% set back = 'detail' %}
@@ -32,6 +33,35 @@
 </div>
 {% endif %}
 
+{% if can_rate %}
+<section class="rehearsal-section" id="rate-songs" data-live aria-labelledby="rate-songs-h">
+  <h2 id="rate-songs-h">Lieder bewerten{% if to_rate %} <small class="muted">{{ rated_count }} von {{ to_rate|length }}</small>{% endif %}</h2>
+  {% if to_rate %}
+  {% if rating_summary %}<p class="rating-summary">{% for value, count in rating_summary %}<span class="rating level-{{ value.level }}">{{ count }}× {{ value.label }}</span>{% endfor %}</p>{% endif %}
+  <ul class="rate-list">
+    {% for s in to_rate %}
+    <li{% if s.rating %} class="is-rated"{% endif %}>
+      <div class="set-song-info">
+        <a href="{{ url_for('songs.rate', song_id=s.id, rehearsal=r.id) }}">{{ s.title }}</a>
+        <span class="muted">{{ s.artist }}</span>
+        {% if s.rating and s.rating.note %}<span class="rate-note">{{ s.rating.note }}</span>{% endif %}
+      </div>
+      <form method="post" action="{{ url_for('songs.save_rating', song_id=s.id) }}" role="group" aria-label="{{ s.title }} bewerten">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="back" value="rehearsal">
+        <input type="hidden" name="rehearsal_id" value="{{ r.id }}">
+        {{ buttons(rating_values, (s.rating.value_id if s.rating else 0) or 0) }}
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="hint">Ein Tipp speichert. Eine Notiz könnt ihr dazuschreiben, wenn ihr den Titel antippt.</p>
+  {% else %}
+  <p class="muted">Für diese Probe sind noch keine Lieder eingetragen. Wähl unten eine Setlist oder füg einzelne Lieder hinzu, dann könnt ihr sie hier bewerten.</p>
+  {% endif %}
+</section>
+{% endif %}
+
 <section class="rehearsal-section" aria-labelledby="plan-h">
   <h2 id="plan-h">Was wir proben</h2>
   <form method="post" action="{{ url_for('rehearsals.plan', rehearsal_id=r.id) }}" class="plan-form">
@@ -56,7 +86,7 @@
   </p>
   {% endif %}
 
-  <h3 style="margin-top:1.75rem">Einzelne Lieder</h3>
+  <h3 style="margin-top:1.75rem">Lieder in dieser Probe</h3>
   {% if r.songs %}
   <ul class="set-songs plain">
     {% for s in r.songs %}

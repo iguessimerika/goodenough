@@ -1,5 +1,6 @@
 {% extends "app_base.html" %}
 {% block title %}{{ song.title }} · {{ band.name }}{% endblock %}
+{% from "songs/_rating.html" import chip, trend %}
 {% block content %}
 <div class="page-head">
   <div>
@@ -16,6 +17,14 @@
   </div>
 </div>
 
+<nav class="song-tabs" aria-label="Bereiche des Lieds">
+  <a href="{{ url_for('songs.detail', song_id=song.id) }}"{% if tab == 'info' %} aria-current="page"{% endif %}>Übersicht</a>
+  <a href="{{ url_for('songs.rate', song_id=song.id) }}"{% if tab == 'rate' %} aria-current="page"{% endif %}>Bewerten</a>
+</nav>
+
+{% if tab == 'rate' %}
+{% include "songs/_rate.html" %}
+{% else %}
 <div class="detail-grid">
   <div>
     {% if song.youtube_id %}
@@ -62,6 +71,7 @@
         <dt>Capo</dt><dd>{{ ('Bund ' ~ song.capo) if song.capo else 'Kein Capo' }}</dd>
         <dt>Phase</dt><dd>{{ song.phase or 'Nicht gesetzt' }}</dd>
         <dt>Stimmung</dt><dd>{{ song.mood or 'Nicht gesetzt' }}</dd>
+        <dt>Zuletzt geprobt</dt><dd>{% if song.last_rating %}{{ song.last_rating.practiced_on|datum('%a, %d. %b %Y') }} {{ chip(song.last_rating) }} {{ trend(song.ratings) }}{% else %}Noch nie bewertet{% endif %}</dd>
       </dl>
     </section>
 
@@ -100,4 +110,5 @@
   </div>
 </div>
 {% if song.youtube_id %}<script src="{{ url_for('static', filename='js/player.js') }}"></script>{% endif %}
+{% endif %}
 {% endblock %}

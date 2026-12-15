@@ -34,7 +34,7 @@ def new():
 def delete(keyword_id):
     keyword = db.get_keyword(keyword_id) or abort(404)
     if keyword["is_fixed"]:
-        flash(f"„{keyword['name']}“ wird vom Lied-Formular gebraucht und bleibt.", "error")
+        flash(f"„{keyword['name']}“ wird auf der Seite gebraucht und bleibt.", "error")
     else:
         db.delete_keyword(keyword_id)
         flash(f"„{keyword['name']}“ gelöscht.", "ok")
@@ -59,5 +59,5 @@ def add_value(keyword_id):
 def delete_value(value_id):
     value = db.get_keyword_value(value_id) or abort(404)
     db.delete_keyword_value(value_id)
-    flash(f"„{value['label']}“ gelöscht. Lieder, Sets und Mitglieder, die den Wert hatten, haben ihn jetzt nicht mehr.", "ok")
+    flash(f"„{value['label']}“ gelöscht. Lieder, Sets, Bewertungen und Mitglieder, die den Wert hatten, haben ihn jetzt nicht mehr.", "ok")
     return redirect(url_for("keywords.index") + f"#kw-{value['keyword_id']}")

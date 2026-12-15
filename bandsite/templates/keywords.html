@@ -10,7 +10,7 @@
     <button class="btn primary" type="submit">Anlegen</button>
   </form>
 </div>
-<p class="muted">Phase und Stimmung erscheinen als Auswahl im Lied-Formular, Instrument bei der Registrierung. Weitere Schlüsselwörter kannst du schon anlegen – nutzbar werden sie später.</p>
+<p class="muted">Phase und Stimmung erscheinen als Auswahl im Lied-Formular, Instrument bei der Registrierung, Bewertung nach dem Proben eines Lieds (die Reihenfolge geht von gut nach schlecht). Weitere Schlüsselwörter kannst du schon anlegen – nutzbar werden sie später.</p>
 
 {% for kw in keywords %}
 <section class="kw" id="kw-{{ kw.id }}" aria-labelledby="kwt-{{ kw.id }}">
@@ -28,7 +28,7 @@
     {% for value in kw['values'] %}
     <li>
       <span>{{ value.label }}</span>
-      <form method="post" action="{{ url_for('keywords.delete_value', value_id=value.id) }}" data-confirm="„{{ value.label }}“ löschen? Lieder, Sets und Mitglieder, die den Wert nutzen, verlieren ihn.">
+      <form method="post" action="{{ url_for('keywords.delete_value', value_id=value.id) }}" data-confirm="„{{ value.label }}“ löschen? Lieder, Sets, Bewertungen und Mitglieder, die den Wert nutzen, verlieren ihn.">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" aria-label="{{ value.label }} löschen">×</button>
       </form>

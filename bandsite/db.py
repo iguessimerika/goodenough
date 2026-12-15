@@ -12,11 +12,13 @@ from flask import g
 PHASE = "Phase"
 MOOD = "Mood"
 INSTRUMENT = "Instrument"
+RATING = "Bewertung"
 
 DEFAULT_KEYWORDS = {
     PHASE: ["Idea", "Learning", "Almost ready", "Stage-ready"],
     MOOD: ["Calm", "Emotional", "Cheerful", "Energetic", "Dark"],
     INSTRUMENT: ["Gesang", "Gitarre", "Bass", "Schlagzeug", "Piano"],
+    RATING: ["Mega", "Nice", "Ok", "Naja", "Oida"],  # best first: the order decides the colour
 }
 
 
@@ -285,6 +287,23 @@ SCHEMA = [
         PRIMARY KEY (rehearsal_id, song_id),
         CONSTRAINT fk_rsong_rehearsal FOREIGN KEY (rehearsal_id) REFERENCES rehearsals (id) ON DELETE CASCADE,
         CONSTRAINT fk_rsong_song FOREIGN KEY (song_id) REFERENCES songs (id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    # One rating per song and day, shared by the band. practiced_on is stored as well, so "Clean up" can
+    # delete old rehearsals without losing when a song was last played.
+    """CREATE TABLE IF NOT EXISTS rehearsal_ratings (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        song_id INT NOT NULL,
+        practiced_on DATE NOT NULL,
+        rehearsal_id INT NULL,
+        value_id INT NULL,
+        note VARCHAR(300) NULL,
+        rated_by INT NULL,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_song_day (song_id, practiced_on),
+        CONSTRAINT fk_rating_song FOREIGN KEY (song_id) REFERENCES songs (id) ON DELETE CASCADE,
+        CONSTRAINT fk_rating_rehearsal FOREIGN KEY (rehearsal_id) REFERENCES rehearsals (id) ON DELETE SET NULL,
+        CONSTRAINT fk_rating_value FOREIGN KEY (value_id) REFERENCES keyword_values (id) ON DELETE SET NULL,
+        CONSTRAINT fk_rating_member FOREIGN KEY (rated_by) REFERENCES members (id) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
     # Kept apart from rehearsals so "Clean up" can delete old rehearsals without losing who still owes food.
     """CREATE TABLE IF NOT EXISTS food_duties (
@@ -1080,7 +1099,9 @@ def list_rehearsals(from_date=None):
     rehearsals = fetch_all(
         f"""SELECT r.id, r.rehearsal_date, r.is_cancelled, r.cancel_reason, r.setlist_id, r.notes,
                    r.created_at, l.name AS setlist_name,
-                   (SELECT COUNT(*) FROM rehearsal_songs rs WHERE rs.rehearsal_id = r.id) AS song_count
+                   (SELECT COUNT(*) FROM rehearsal_songs rs WHERE rs.rehearsal_id = r.id
+                      AND NOT EXISTS (SELECT 1 FROM set_songs ss JOIN setlist_sets s ON s.id = ss.set_id
+                                      WHERE s.setlist_id = r.setlist_id AND ss.song_id = rs.song_id)) AS song_count
             FROM rehearsals r LEFT JOIN setlists l ON l.id = r.setlist_id
             {where}
             ORDER BY r.rehearsal_date ASC""",
@@ -1224,6 +1245,75 @@ def list_member_instruments():
     ):
         result.setdefault(r["member_id"], set()).add(r["label"])
     return result
+
+
+# --------------------------------------------------------------------- ratings of rehearsed songs
+
+_RATING_SELECT = """
+    SELECT r.id, r.song_id, r.practiced_on, r.rehearsal_id, r.value_id, v.label, r.note, m.name AS rated_by_name
+    FROM rehearsal_ratings r
+    LEFT JOIN keyword_values v ON v.id = r.value_id
+    LEFT JOIN members m ON m.id = r.rated_by
+"""
+
+
+def list_ratings():
+    """{song_id: [ratings, newest first]} for all songs."""
+    result = {}
+    for r in fetch_all(f"{_RATING_SELECT} ORDER BY r.practiced_on DESC"):
+        result.setdefault(r["song_id"], []).append(r)
+    return result
+
+
+def list_ratings_for_song(song_id):
+    return fetch_all(f"{_RATING_SELECT} WHERE r.song_id = %s ORDER BY r.practiced_on DESC", (song_id,))
+
+
+def list_ratings_for_day(day):
+    """{song_id: rating} of one rehearsal day."""
+    return {r["song_id"]: r for r in fetch_all(f"{_RATING_SELECT} WHERE r.practiced_on = %s", (day,))}
+
+
+def get_rating(rating_id):
+    return fetch_one(f"{_RATING_SELECT} WHERE r.id = %s", (rating_id,))
+
+
+def list_rateable_rehearsals(today, limit=30):
+    """Rehearsals that took place (or take place today), newest first."""
+    return fetch_all(
+        """SELECT id, rehearsal_date FROM rehearsals
+           WHERE rehearsal_date <= %s AND is_cancelled = 0 ORDER BY rehearsal_date DESC LIMIT %s""",
+        (today, limit),
+    )
+
+
+def save_rating(song_id, value_id, member_id, practiced_on, rehearsal_id=None, note=...):
+    """Saves the band's rating of a song for one day and lists the song in the rehearsal.
+
+    Rating again on the same day replaces the rating. A note left at ... stays as it is.
+    """
+    with transaction() as cursor:
+        cursor.execute(
+            """INSERT INTO rehearsal_ratings (song_id, practiced_on, rehearsal_id, value_id, rated_by)
+               VALUES (%s, %s, %s, %s, %s)
+               ON DUPLICATE KEY UPDATE rehearsal_id = COALESCE(%s, rehearsal_id), value_id = %s, rated_by = %s""",
+            (song_id, practiced_on, rehearsal_id, value_id, member_id, rehearsal_id, value_id, member_id),
+        )
+        if note is not ...:
+            cursor.execute(
+                "UPDATE rehearsal_ratings SET note = %s WHERE song_id = %s AND practiced_on = %s",
+                (note or None, song_id, practiced_on),
+            )
+        if rehearsal_id is not None:
+            cursor.execute(
+                """INSERT IGNORE INTO rehearsal_songs (rehearsal_id, song_id, position)
+                   SELECT %s, %s, COALESCE(MAX(position), 0) + 1 FROM rehearsal_songs WHERE rehearsal_id = %s""",
+                (rehearsal_id, song_id, rehearsal_id),
+            )
+
+
+def delete_rating(rating_id):
+    return execute("DELETE FROM rehearsal_ratings WHERE id = %s", (rating_id,))
 
 
 # --------------------------------------------------------------------- food duty

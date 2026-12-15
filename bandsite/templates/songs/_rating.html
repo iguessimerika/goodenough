@@ -1,0 +1,18 @@
+{# Building blocks for ratings. Level 1 (best) to 5 (worst) only sets the colour; the label is always there as text. #}
+{% macro chip(rating) -%}
+<span class="rating level-{{ rating.level or 0 }}">{{ rating.label or 'Ohne Bewertung' }}</span>
+{%- endmacro %}
+
+{# The last five ratings as bars, oldest on the left. #}
+{% macro trend(ratings) -%}
+{% if ratings|length > 1 %}
+<span class="trend" role="img" aria-label="Verlauf, älteste zuerst: {{ ratings[:5]|reverse|map(attribute='label')|map('default', 'ohne', true)|join(', ') }}">
+  {%- for r in ratings[:5]|reverse %}<span class="level-{{ r.level or 0 }}" title="{{ r.practiced_on|datum('%d. %b') }}: {{ r.label or 'ohne Bewertung' }}"></span>{% endfor -%}
+</span>
+{% endif %}
+{%- endmacro %}
+
+{# One tap saves. #}
+{% macro buttons(values, current=None) -%}
+{% for v in values %}<button type="submit" class="rate-btn level-{{ v.level }}" name="value_id" value="{{ v.id }}"{% if current is not none %} aria-pressed="{{ 'true' if current == v.id else 'false' }}"{% endif %}>{{ v.label }}</button>{% endfor %}
+{%- endmacro %}

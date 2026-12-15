@@ -12,6 +12,7 @@ from flask_login import current_user, login_required
 
 from .. import db
 from ..dates import WEEKDAYS, datum
+from ..ratings import add_levels, rating_values
 
 bp = Blueprint("rehearsals", __name__)
 
@@ -46,6 +47,15 @@ def rehearsal_settings():
 def upcoming_rehearsal_days(start, weekday, weeks=WEEKS_AHEAD):
     first = start + timedelta(days=(weekday - start.weekday()) % 7)
     return [first + timedelta(weeks=i) for i in range(weeks)]
+
+
+def todays_rehearsal():
+    """Today's rehearsal, or None if there is none or it is cancelled."""
+    now = today()
+    # Rehearsals are created on demand; nobody may have opened the rehearsal page yet.
+    db.ensure_rehearsals(upcoming_rehearsal_days(now, rehearsal_settings()[0]))
+    latest = db.list_rateable_rehearsals(now, limit=1)
+    return latest[0] if latest and latest[0]["rehearsal_date"] == now else None
 
 
 def deadline_for(rehearsal_date):
@@ -116,6 +126,23 @@ def _decorate(rehearsals, members, instruments, now):
     return names
 
 
+def _songs_to_rate(rehearsal, values):
+    """Every song of the rehearsal once: the setlist in running order, then single songs, with its rating."""
+    songs = {}
+    if rehearsal["setlist_id"]:
+        for one_set in db.get_setlist(rehearsal["setlist_id"])["sets"]:
+            for entry in one_set["songs"]:
+                songs.setdefault(entry["song_id"], {"id": entry["song_id"], "title": entry["title"],
+                                                    "artist": entry["artist"]})
+    for s in rehearsal["songs"]:
+        songs.setdefault(s["id"], {"id": s["id"], "title": s["title"], "artist": s["artist"]})
+    ratings = db.list_ratings_for_day(rehearsal["rehearsal_date"])
+    add_levels(ratings.values(), values)
+    for song_id, song in songs.items():
+        song["rating"] = ratings.get(song_id)
+    return list(songs.values())
+
+
 def _members():
     return [{"id": m["id"], "name": m["name"]} for m in db.list_members()]
 
@@ -155,10 +182,20 @@ def detail(rehearsal_id):
     _decorate([rehearsal], members, instruments, now)
     late = {f["member_id"] for f in db.list_open_food_duties() if f["rehearsal_date"] == rehearsal["rehearsal_date"]}
     planned = {s["id"] for s in rehearsal["songs"]}
+    can_rate = rehearsal["rehearsal_date"] <= now and not rehearsal["is_cancelled"]
+    values = rating_values()
+    to_rate = _songs_to_rate(rehearsal, values) if can_rate else []
     return render_template(
         "rehearsals/detail.html",
         r=rehearsal,
         late=late,
+        can_rate=can_rate,
+        rating_values=values,
+        to_rate=to_rate,
+        rated_count=sum(1 for s in to_rate if s["rating"]),
+        rating_summary=[
+            (v, n) for v in values if (n := sum(1 for s in to_rate if s["rating"] and s["rating"]["value_id"] == v["id"]))
+        ],
         setlists=db.list_setlists(),
         songs=[s for s in db.list_song_choices() if s["id"] not in planned],
         start_time=rehearsal_settings()[1],

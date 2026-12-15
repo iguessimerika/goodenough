@@ -34,7 +34,7 @@
   <a class="btn small" href="{{ url_for('rehearsals.index', past=1) }}">Vergangene Proben zeigen ({{ past_count }})</a>
   {% endif %}
   {% if past_count %}
-  <form method="post" action="{{ url_for('rehearsals.cleanup') }}" onsubmit="return confirm('{{ past_count }} vergangene {{ 'Probe' if past_count == 1 else 'Proben' }} mit allen Antworten löschen? Wer noch Essen schuldet, bleibt gespeichert.')">
+  <form method="post" action="{{ url_for('rehearsals.cleanup') }}" onsubmit="return confirm('{{ past_count }} vergangene {{ 'Probe' if past_count == 1 else 'Proben' }} mit allen Antworten löschen? Bewertungen und offene Essensdienste bleiben gespeichert.')">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button class="btn small danger" type="submit">Vergangene Proben aufräumen</button>
   </form>
