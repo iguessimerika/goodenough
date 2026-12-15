@@ -290,6 +290,7 @@ SCHEMA = [
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
     # One rating per song and day, shared by the band. practiced_on is stored as well, so "Clean up" can
     # delete old rehearsals without losing when a song was last played.
+    # Constraint names are unique per database in MySQL, and fk_rating_song is already taken in the live one.
     """CREATE TABLE IF NOT EXISTS rehearsal_ratings (
         id INT AUTO_INCREMENT PRIMARY KEY,
         song_id INT NOT NULL,
@@ -300,10 +301,10 @@ SCHEMA = [
         rated_by INT NULL,
         updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         UNIQUE KEY uq_song_day (song_id, practiced_on),
-        CONSTRAINT fk_rating_song FOREIGN KEY (song_id) REFERENCES songs (id) ON DELETE CASCADE,
-        CONSTRAINT fk_rating_rehearsal FOREIGN KEY (rehearsal_id) REFERENCES rehearsals (id) ON DELETE SET NULL,
-        CONSTRAINT fk_rating_value FOREIGN KEY (value_id) REFERENCES keyword_values (id) ON DELETE SET NULL,
-        CONSTRAINT fk_rating_member FOREIGN KEY (rated_by) REFERENCES members (id) ON DELETE SET NULL
+        CONSTRAINT fk_rehearsal_ratings_song FOREIGN KEY (song_id) REFERENCES songs (id) ON DELETE CASCADE,
+        CONSTRAINT fk_rehearsal_ratings_rehearsal FOREIGN KEY (rehearsal_id) REFERENCES rehearsals (id) ON DELETE SET NULL,
+        CONSTRAINT fk_rehearsal_ratings_value FOREIGN KEY (value_id) REFERENCES keyword_values (id) ON DELETE SET NULL,
+        CONSTRAINT fk_rehearsal_ratings_member FOREIGN KEY (rated_by) REFERENCES members (id) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
     # Kept apart from rehearsals so "Clean up" can delete old rehearsals without losing who still owes food.
     """CREATE TABLE IF NOT EXISTS food_duties (
@@ -349,9 +350,52 @@ def init_schema():
                 [(keyword_id, label, i) for i, label in enumerate(labels)],
             )
         connection.commit()
+        try:
+            _take_over_old_ratings(cursor)
+            connection.commit()
+        except mysql.connector.Error as error:  # the site is more important than the old ratings
+            connection.rollback()
+            print(f"Old ratings not taken over, trying again on the next start: {error}")
     finally:
         cursor.close()
         connection.close()
+
+
+# The table song_ratings came with the import from the band's previous system: 1 = very bad … 5 = very good.
+OLD_RATINGS = {5: "Mega", 4: "Nice", 3: "Ok", 2: "Naja", 1: "Oida"}
+
+
+def _take_over_old_ratings(cursor):
+    """Copies song_ratings into rehearsal_ratings, once. song_ratings itself stays as it is.
+
+    The ratings keep their date but are not linked to a rehearsal. If a song was rated twice on one day, the
+    later rating counts; a day that already has a rating on the new site keeps that one.
+    """
+    cursor.execute("SHOW TABLES LIKE 'song\\_ratings'")
+    if not cursor.fetchall():
+        return
+    cursor.execute("SELECT 1 FROM settings WHERE name = 'old_ratings_taken_over'")
+    if cursor.fetchall():  # otherwise ratings deleted on the site would come back on every start
+        return
+    cursor.execute(
+        "SELECT v.label, v.id FROM keyword_values v JOIN keywords k ON k.id = v.keyword_id WHERE k.name = %s",
+        (RATING,),
+    )
+    value_ids = dict(cursor.fetchall())
+    missing = [label for label in OLD_RATINGS.values() if label not in value_ids]
+    if missing:
+        print(f"Old ratings not taken over: the keyword {RATING} has no value {', '.join(missing)}.")
+        return
+    cursor.execute("SELECT song_id, rating_date, rating, rated_by, created_at FROM song_ratings ORDER BY created_at, id")
+    latest = {(row[0], row[1]): row for row in cursor.fetchall() if row[2] in OLD_RATINGS}
+    cursor.executemany(
+        """INSERT IGNORE INTO rehearsal_ratings (song_id, practiced_on, value_id, rated_by, updated_at)
+           VALUES (%s, %s, %s, %s, %s)""",
+        [(song_id, day, value_ids[OLD_RATINGS[rating]], rated_by, created_at)
+         for song_id, day, rating, rated_by, created_at in latest.values()],
+    )
+    print(f"Old ratings taken over: {cursor.rowcount}")
+    cursor.execute("INSERT INTO settings (name, value) VALUES ('old_ratings_taken_over', NOW())")
 
 
 # --------------------------------------------------------------------- members
