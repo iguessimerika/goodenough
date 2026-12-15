@@ -8,6 +8,8 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, s
 from flask_login import current_user, login_required
 
 from .. import db, pdf_notes
+from ..band_info import STANDARD_CHECKLIST
+from .rehearsals import today
 
 bp = Blueprint("setlists", __name__)
 
@@ -24,6 +26,33 @@ def _mood_choices():
 
 def _pick_mood(raw, moods):
     if raw and raw.isdigit() and int(raw) in {m["id"] for m in moods}:
+        return int(raw)
+    return None
+
+
+RETRO_KINDS = [
+    # (stored value, heading, placeholder)
+    ("good", "Lief super", "z. B. Das Publikum hat mitgesungen"),
+    ("better", "Nächstes Mal besser", "z. B. Zwischen den Liedern schneller umstimmen"),
+    ("idea", "Ideen", "z. B. Mit einem ruhigen Lied anfangen"),
+]
+
+
+def _to_section(setlist_id, section):
+    return redirect(url_for("setlists.detail", setlist_id=setlist_id) + "#" + section)
+
+
+def _read_label(form):
+    """The text of a checklist item or retro point, or None (with a message) if it can't be used."""
+    label = " ".join(form.get("label", "").split())
+    if not label or len(label) > 300:
+        flash("Gib einen Text ein (höchstens 300 Zeichen).", "error")
+        return None
+    return label
+
+
+def _pick_member(raw):
+    if raw and raw.isdigit() and int(raw) in {m["id"] for m in db.list_members()}:
         return int(raw)
     return None
 
@@ -86,12 +115,32 @@ def detail(setlist_id):
     for one_set in setlist["sets"]:
         taken = {s["song_id"] for s in one_set["songs"]}
         one_set["available"] = [s for s in all_songs if s["id"] not in taken]
+        one_set["song_ids"] = taken
+
+    event_date = setlist["event_date"]
+    is_over = event_date is not None and event_date < today()
+    checks = db.list_checklist(setlist_id)
+    points = db.list_retro_points(setlist_id, current_user.id)
     return render_template(
         "setlists/detail.html",
         setlist=setlist,
         moods=_mood_choices(),
         next_set_name=f"Set {len(setlist['sets']) + 1}",
         has_songs=bool(all_songs),
+        members=db.list_members(),
+        checks=checks,
+        checks_done=sum(1 for c in checks if c["done_at"]),
+        standard_checklist=STANDARD_CHECKLIST,
+        # A gig that is over needs no more preparation, so nothing is offered for it.
+        open_points=[] if is_over else db.list_open_retro_points(setlist_id),
+        retro=[
+            {"kind": kind, "title": title, "placeholder": placeholder,
+             "points": [p for p in points if p["kind"] == kind]}
+            for kind, title, placeholder in RETRO_KINDS
+        ],
+        retro_count=len(points),
+        retro_open=bool(points) or (event_date is not None and event_date <= today()),
+        is_over=is_over,
     )
 
 
@@ -203,6 +252,104 @@ def move_song(set_song_id):
     entry = db.get_set_song(set_song_id) or abort(404)
     db.move_set_song(set_song_id, request.form.get("direction", ""))
     return _to_set_anchor(entry["setlist_id"], entry["set_id"])
+
+
+@bp.post("/set-songs/<int:set_song_id>/place")
+def place_song(set_song_id):
+    """Puts a song into any set of its setlist: drag and drop, and the "Anderes Set" menu."""
+    entry = db.get_set_song(set_song_id) or abort(404)
+    raw_set, raw_before = request.form.get("set_id", ""), request.form.get("before_id", "")
+    set_id = int(raw_set) if raw_set.isdigit() else 0
+    before_id = int(raw_before) if raw_before.isdigit() else None
+    result = db.place_set_song(entry["setlist_id"], set_song_id, set_id, before_id)
+    if result == "ok":
+        return _to_set_anchor(entry["setlist_id"], set_id)
+    if result == "duplicate":
+        flash("Das Lied ist schon in diesem Set.", "error")
+    else:
+        flash("Das Set gibt es nicht mehr.", "error")
+    return _to_set_anchor(entry["setlist_id"], entry["set_id"])
+
+
+# ---------------------------------------------------------------- checklist
+
+@bp.post("/setlists/<int:setlist_id>/checks")
+def add_check(setlist_id):
+    db.get_setlist(setlist_id) or abort(404)
+    label = _read_label(request.form)
+    if label:
+        db.add_checks(setlist_id, [label], member_id=_pick_member(request.form.get("member_id")))
+    return _to_section(setlist_id, "checklist")
+
+
+@bp.post("/setlists/<int:setlist_id>/checks/standard")
+def add_standard_checks(setlist_id):
+    db.get_setlist(setlist_id) or abort(404)
+    if not db.list_checklist(setlist_id):  # someone else may have pressed the button just before
+        db.add_checks(setlist_id, STANDARD_CHECKLIST)
+    return _to_section(setlist_id, "checklist")
+
+
+@bp.post("/setlists/<int:setlist_id>/checks/from-retro/<int:point_id>")
+def take_retro_point(setlist_id, point_id):
+    db.get_setlist(setlist_id) or abort(404)
+    point = db.get_retro_point(point_id) or abort(404)
+    try:
+        db.add_checks(setlist_id, [point["label"]], retro_point_id=point_id)
+    except mysql.connector.IntegrityError:
+        flash("Der Punkt steht schon auf einer Checkliste.", "error")
+    return _to_section(setlist_id, "checklist")
+
+
+@bp.post("/checks/<int:check_id>/done")
+def tick_check(check_id):
+    check = db.get_check(check_id) or abort(404)
+    db.set_check_done(check_id, request.form.get("done") == "1", current_user.id)
+    return _to_section(check["setlist_id"], "checklist")
+
+
+@bp.post("/checks/<int:check_id>/update")
+def update_check(check_id):
+    check = db.get_check(check_id) or abort(404)
+    label = _read_label(request.form)
+    if label:
+        db.update_check(check_id, label, _pick_member(request.form.get("member_id")))
+    return _to_section(check["setlist_id"], "checklist")
+
+
+@bp.post("/checks/<int:check_id>/delete")
+def delete_check(check_id):
+    check = db.get_check(check_id) or abort(404)
+    db.delete_check(check_id)
+    return _to_section(check["setlist_id"], "checklist")
+
+
+# ---------------------------------------------------------------- retro
+
+@bp.post("/setlists/<int:setlist_id>/retro")
+def add_retro_point(setlist_id):
+    db.get_setlist(setlist_id) or abort(404)
+    kind = request.form.get("kind")
+    if kind not in {k for k, _, _ in RETRO_KINDS}:
+        abort(404)
+    label = _read_label(request.form)
+    if label:
+        db.add_retro_point(setlist_id, kind, label, current_user.id)
+    return _to_section(setlist_id, "retro")
+
+
+@bp.post("/retro/<int:point_id>/vote")
+def vote_retro_point(point_id):
+    point = db.get_retro_point(point_id) or abort(404)
+    db.set_retro_vote(point_id, current_user.id, request.form.get("vote") == "1")
+    return _to_section(point["setlist_id"], "retro")
+
+
+@bp.post("/retro/<int:point_id>/delete")
+def delete_retro_point(point_id):
+    point = db.get_retro_point(point_id) or abort(404)
+    db.delete_retro_point(point_id)
+    return _to_section(point["setlist_id"], "retro")
 
 
 # ---------------------------------------------------------------- sheet music in running order

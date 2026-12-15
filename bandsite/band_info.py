@@ -1,4 +1,4 @@
-"""Texts of the public landing page. Edit them here, nowhere else."""
+"""Texts of the public landing page and the standard gig checklist. Edit them here, nowhere else."""
 
 BAND = {
     "name": "#goodEnough",
@@ -14,3 +14,17 @@ BAND = {
     ],
     "contact": "Kontakt und Termine folgen.",
 }
+
+# Offered on every setlist whose checklist is still empty.
+STANDARD_CHECKLIST = [
+    "Setlist steht und alle kennen die Reihenfolge",
+    "Noten für alle Lieder hochgeladen, PDF für offline heruntergeladen",
+    "Treffpunkt, Aufbau und Soundcheck geklärt",
+    "Wer fährt, wer nimmt was mit?",
+    "Instrumente, Verstärker und Schlagzeug eingepackt",
+    "Mikros, Ständer und Notenständer",
+    "Kabel, Mehrfachstecker und Gaffa",
+    "Ersatzsaiten, Plektren, Kapodaster und Sticks",
+    "Stimmgerät da, Batterien und Tablets geladen",
+    "Wasser für die Bühne",
+]

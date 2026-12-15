@@ -17,7 +17,7 @@
   <header>
     <h2 id="kwt-{{ kw.id }}">{{ kw.name|kw_name }}</h2>
     {% if not kw.is_fixed %}
-    <form method="post" action="{{ url_for('keywords.delete', keyword_id=kw.id) }}" onsubmit="return confirm('„{{ kw.name|kw_name }}“ mit allen Werten löschen?')">
+    <form method="post" action="{{ url_for('keywords.delete', keyword_id=kw.id) }}" data-confirm="„{{ kw.name|kw_name }}“ mit allen Werten löschen?">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button class="linkbutton small" type="submit">Schlüsselwort löschen</button>
     </form>
@@ -28,7 +28,7 @@
     {% for value in kw['values'] %}
     <li>
       <span>{{ value.label }}</span>
-      <form method="post" action="{{ url_for('keywords.delete_value', value_id=value.id) }}" onsubmit="return confirm('„{{ value.label }}“ löschen? Lieder, Sets und Mitglieder, die den Wert nutzen, verlieren ihn.')">
+      <form method="post" action="{{ url_for('keywords.delete_value', value_id=value.id) }}" data-confirm="„{{ value.label }}“ löschen? Lieder, Sets und Mitglieder, die den Wert nutzen, verlieren ihn.">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" aria-label="{{ value.label }} löschen">×</button>
       </form>

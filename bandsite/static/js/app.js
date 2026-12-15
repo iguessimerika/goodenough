@@ -1,6 +1,14 @@
-// Member area: sticky header and the "Nach oben" button on the song and setlist pages.
+// Member area: "are you sure?" questions, sticky header and the "Nach oben" button on the song and setlist pages.
 (() => {
   'use strict';
+
+  // <form data-confirm="…"> or <button data-confirm="…">. Names and titles belong in this attribute, not in an
+  // inline confirm('…'): an apostrophe in the name would break that script and delete without asking.
+  document.addEventListener('submit', (event) => {
+    const button = event.submitter;
+    const question = (button && button.dataset.confirm) || event.target.dataset.confirm;
+    if (question && !window.confirm(question)) event.preventDefault();
+  });
 
   const topbar = document.querySelector('.topbar');
   const toTop = document.getElementById('to-top');

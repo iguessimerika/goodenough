@@ -1,0 +1,36 @@
+<section class="retro" id="retro" data-live aria-label="Retro">
+  <details id="retro-details"{% if retro_open %} open{% endif %}>
+    <summary><span class="prep-title">Retro</span> <span class="prep-count">{% if retro_count %}{{ retro_count }} {{ 'Punkt' if retro_count == 1 else 'Punkte' }}{% else %}Für nach dem Auftritt{% endif %}</span></summary>
+    <p class="hint">Was ihr unter „Nächstes Mal besser“ und „Ideen“ sammelt, könnt ihr beim nächsten Auftritt direkt auf die Checkliste übernehmen.</p>
+    <div class="retro-columns">
+      {% for column in retro %}
+      <section class="retro-col retro-{{ column.kind }}" aria-labelledby="retro-h-{{ column.kind }}">
+        <h3 id="retro-h-{{ column.kind }}">{{ column.title }}</h3>
+        <ul>
+          {% for p in column.points %}
+          <li>
+            <p>{{ p.label }}</p>
+            {% if p.taken_id %}
+            <p class="retro-taken">{{ 'Erledigt für' if p.taken_done_at else 'Auf der Checkliste für' }} <a href="{{ url_for('setlists.detail', setlist_id=p.taken_id) }}#checklist">{{ p.taken_name }}</a></p>
+            {% endif %}
+            <form method="post" action="{{ url_for('setlists.vote_retro_point', point_id=p.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn small" type="submit" id="vote-{{ p.id }}" name="vote" value="{{ 0 if p.voted else 1 }}" aria-pressed="{{ 'true' if p.voted else 'false' }}">Seh ich auch so{% if p.votes %} <strong>{{ p.votes }}</strong>{% endif %}</button>
+              {% if p.author %}<span class="muted small">{{ p.author }}</span>{% endif %}
+              <button class="linkbutton small" type="submit" formaction="{{ url_for('setlists.delete_retro_point', point_id=p.id) }}" data-confirm="„{{ p.label }}“ löschen?" aria-label="„{{ p.label }}“ löschen">Löschen</button>
+            </form>
+          </li>
+          {% endfor %}
+        </ul>
+        <form method="post" action="{{ url_for('setlists.add_retro_point', setlist_id=setlist.id) }}" class="retro-add" data-focus="retro-new-{{ column.kind }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="kind" value="{{ column.kind }}">
+          <label class="sr-only" for="retro-new-{{ column.kind }}">Neuer Punkt: {{ column.title }}</label>
+          <input id="retro-new-{{ column.kind }}" name="label" type="text" maxlength="300" placeholder="{{ column.placeholder }}" required autocomplete="off">
+          <button class="btn" type="submit">Hinzufügen</button>
+        </form>
+      </section>
+      {% endfor %}
+    </div>
+  </details>
+</section>

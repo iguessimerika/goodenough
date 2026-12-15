@@ -9,7 +9,7 @@
   </div>
   <div>
     <a class="btn" href="{{ url_for('songs.edit', song_id=song.id) }}">Bearbeiten</a>
-    <form method="post" action="{{ url_for('songs.delete', song_id=song.id) }}" style="display:inline" onsubmit="return confirm('„{{ song.title }}“ mit allen Noten endgültig löschen?')">
+    <form method="post" action="{{ url_for('songs.delete', song_id=song.id) }}" style="display:inline" data-confirm="„{{ song.title }}“ mit allen Noten endgültig löschen?">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button class="btn danger" type="submit">Löschen</button>
     </form>
@@ -76,7 +76,7 @@
             <a class="btn small primary" href="{{ url_for('songs.document_editor', document_id=d.id) }}">Öffnen und bearbeiten</a>
             <a class="btn small" href="{{ url_for('songs.document_file', document_id=d.id, download=1) }}" title="Mit den Notizen der Band">Herunterladen</a>
             <a class="btn small" href="{{ url_for('songs.document_file', document_id=d.id, download=1, original=1) }}" title="Das PDF wie hochgeladen, ohne Notizen">Original</a>
-            <form method="post" action="{{ url_for('songs.delete_document', document_id=d.id) }}" onsubmit="return confirm('„{{ d.filename }}“ mit allen Notizen löschen?')">
+            <form method="post" action="{{ url_for('songs.delete_document', document_id=d.id) }}" data-confirm="„{{ d.filename }}“ mit allen Notizen löschen?">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button class="btn small danger" type="submit">Löschen</button>
             </form>

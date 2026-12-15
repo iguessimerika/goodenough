@@ -342,6 +342,102 @@ body.editor-page input, body.editor-page textarea, body.editor-page select { -we
 .head-actions form { margin: 0; }
 .tag.warn { color: var(--danger); font-weight: 700; }
 
+/* Setlist: drag and drop. The handle only shows when the script is running (.can-drag) */
+.drag-handle { display: none; }
+.can-drag .set-songs.sortable li { grid-template-columns: 2.25rem 2.25rem minmax(0, 1fr) auto; }
+.can-drag .set-songs.sortable li::before { order: 1; }
+.can-drag .set-songs.sortable .set-song-info { order: 2; }
+.can-drag .set-songs.sortable .set-song-tools { order: 3; }
+.can-drag .drag-handle {
+  display: grid; place-items: center; align-self: stretch; min-height: 2.75rem; cursor: grab; touch-action: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.drag-handle::before { content: ""; width: 14px; height: 21px; background: radial-gradient(circle, var(--muted) 1.8px, transparent 2.3px) 0 0 / 7px 7px; }
+.drag-handle:hover::before { background-image: radial-gradient(circle, var(--ink) 1.8px, transparent 2.3px); }
+.is-dragging, .is-dragging * { cursor: grabbing !important; }
+.can-drag .set-songs.sortable:not(:has(> li)) { padding: .9rem 1rem; border: 1.5px dashed var(--muted); color: var(--muted); }
+.can-drag .set-songs.sortable:not(:has(> li))::after { content: "Noch keine Lieder. Zieh eins hierher oder füg unten eins hinzu."; }
+.can-drag .set-empty { display: none; }
+.is-dragging .set-songs.sortable { outline: 1.5px dashed var(--signal); outline-offset: 4px; }
+.is-dragging .set-songs.is-blocked { opacity: .4; outline-color: var(--line); }
+.is-dragging .set-songs.is-blocked::after { content: "Das Lied ist schon in diesem Set"; display: block; padding: .6rem 0; font-weight: 600; }
+.set-songs li.drag-slot { background: rgba(255, 90, 31, .18); }
+.set-songs li.drag-moving { counter-increment: none; background: var(--white); border: 1.5px solid var(--ink); box-shadow: 0 8px 24px rgba(0, 0, 0, .25); opacity: 1 !important; }
+.set-songs li.drag-moving::before { visibility: hidden; }
+[data-live][aria-busy=true] { opacity: .65; }
+
+/* Small menus next to a song or checklist item */
+.menu { position: relative; }
+.menu > summary { list-style: none; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu[open] > summary { background: var(--btn-text); color: var(--btn-hover-text); }
+.menu-panel { position: absolute; right: 0; top: calc(100% + .25rem); z-index: 12; min-width: 12rem; max-width: 80vw; background: var(--white); border: 1.5px solid var(--ink); }
+.menu-panel > button { display: block; width: 100%; font: inherit; font-weight: 600; text-align: left; padding: .7rem .9rem; border: 0; background: none; color: inherit; cursor: pointer; }
+.menu-panel > button:hover:not([disabled]), .menu-panel > button:focus-visible { background: var(--signal); }
+.menu-panel > button[disabled] { color: var(--muted); cursor: default; }
+.menu-form { width: 20rem; padding: 1rem; }
+.menu-form select { margin-bottom: 1rem; }
+.menu-form input[type=text] { margin-bottom: .8rem; }
+.menu-actions { display: flex; justify-content: space-between; gap: .5rem; }
+
+/* Preparation checklist and retro */
+.prep, .retro { border-top: 1.5px solid var(--rule); scroll-margin-top: 1rem; }
+.prep { border-bottom: 1.5px solid var(--rule); }
+.retro { margin-top: 3rem; }
+.prep > details > summary, .retro > details > summary { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem; padding: .9rem 0; cursor: pointer; list-style: none; }
+.prep > details > summary::-webkit-details-marker, .retro > details > summary::-webkit-details-marker { display: none; }
+.prep > details > summary::after, .retro > details > summary::after { content: "+"; margin-left: auto; font-size: 1.6rem; font-weight: 700; line-height: 1; }
+.prep > details[open] > summary::after, .retro > details[open] > summary::after { content: "\2212"; }
+.prep-title { font-weight: 800; font-size: 1.5rem; letter-spacing: -.03em; line-height: 1.05; }
+.prep-count { color: var(--muted); }
+.prep progress { -webkit-appearance: none; appearance: none; width: 9rem; height: .6rem; border: 1.5px solid var(--ink); background: transparent; }
+.prep progress::-webkit-progress-bar { background: transparent; }
+.prep progress::-webkit-progress-value { background: var(--signal); }
+.prep progress::-moz-progress-bar { background: var(--signal); }
+.prep-start { margin-bottom: 1.25rem; }
+.checks { list-style: none; margin: 0 0 1rem; padding: 0; border-top: 1px solid var(--line); }
+.checks > li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0 1rem; border-bottom: 1px solid var(--line); }
+.check-tick { margin: 0; }
+.check-tick button { display: flex; align-items: center; gap: .8rem; width: 100%; min-height: 3rem; padding: .5rem 0; font: inherit; font-weight: 600; text-align: left; color: inherit; background: none; border: 0; cursor: pointer; }
+.check-tick .box { flex: none; width: 1.5rem; height: 1.5rem; border: 1.5px solid var(--ink); background: var(--white); display: grid; place-items: center; line-height: 1; }
+.check-tick button:hover .box { border-color: var(--signal); }
+.is-done .box { background: var(--go); border-color: var(--go); color: #fff; }
+.is-done .box::after { content: "\2713"; font-weight: 700; }
+.is-done .check-label { color: var(--muted); text-decoration: line-through; }
+.check-label { overflow-wrap: anywhere; }
+.check-meta { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 .9rem; font-size: .875rem; }
+.check-who { font-weight: 700; }
+.check-add { display: grid; grid-template-columns: minmax(0, 1fr) 13rem auto; gap: .5rem; max-width: 46rem; margin-bottom: 1.5rem; }
+.carry { margin-bottom: 1.5rem; padding: .9rem 1.1rem; background: var(--white); border-left: 8px solid var(--signal); }
+.carry ul { list-style: none; margin: .6rem 0 0; padding: 0; }
+.carry li { display: flex; justify-content: space-between; align-items: center; gap: .5rem 1rem; padding: .5rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.carry form { margin: 0; flex: none; }
+.retro-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; margin-top: 1.25rem; }
+.retro-col { display: flex; flex-direction: column; }
+.retro-col h3 { padding-bottom: .5rem; border-bottom: 6px solid var(--ink); font-size: 1.25rem; }
+.retro-good h3 { border-color: var(--go); }
+.retro-better h3 { border-color: var(--signal); }
+.retro-col ul { list-style: none; margin: 0 0 1rem; padding: 0; }
+.retro-col li { padding: .8rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.retro-col li p { margin: 0 0 .5rem; font-weight: 600; }
+.retro-col li p.retro-taken { font-weight: 400; font-size: .875rem; }
+.retro-col li form { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin: 0; }
+.retro-col li .linkbutton { margin-left: auto; font-size: .875rem; min-height: 2.25rem; }
+.retro-add { display: grid; gap: .5rem; justify-items: start; }
+.toast { position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); z-index: 30; width: max-content; max-width: min(92vw, 34rem); padding: .8rem 1.1rem; background: var(--ink); color: var(--chalk); border-left: 6px solid var(--signal); font-weight: 600; }
+@media (max-width: 860px) { .retro-columns { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .checks > li { grid-template-columns: minmax(0, 1fr) auto; }
+  .check-meta { grid-column: 1; grid-row: 2; justify-content: flex-start; padding: 0 0 .5rem 2.3rem; }
+  .check-meta:empty { display: none; }
+  .check-add { grid-template-columns: minmax(0, 1fr) auto; }
+  .check-add input { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) {
+  .can-drag .set-songs.sortable li { grid-template-columns: 2.25rem 2rem minmax(0, 1fr); }
+  .can-drag .set-songs.sortable .set-song-tools { grid-column: 1 / -1; padding-left: 2.25rem; }
+}
+
 /* Setlist sheet-music view */
 .vw-bar { gap: .5rem .75rem; }
 .vw-title { font-weight: 800; font-size: 1.2rem; max-width: 22rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
