@@ -285,7 +285,7 @@ dialog .yt-error { color: var(--danger); }
 .kw li { display: inline-flex; align-items: center; gap: .2rem; padding: .2rem .2rem .2rem .8rem; border: 1.5px solid var(--ink); font-weight: 600; background: var(--white); }
 .kw li form { margin: 0; }
 .kw li button { font: inherit; width: 1.75rem; height: 1.75rem; border: 0; background: transparent; color: inherit; cursor: pointer; line-height: 1; }
-@media (hover: hover) { .kw li button:hover { background: #b3261e; color: #fff; } }
+.kw li button:hover { background: #b3261e; color: #fff; }
 .inline-form { display: flex; gap: .5rem; max-width: 28rem; }
 .inline-form input { flex: 1; }
 .member-list { list-style: none; margin: 0; padding: 0; border-top: 1.5px solid var(--rule); }
