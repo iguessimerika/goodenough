@@ -196,7 +196,6 @@
   // Ctrl + mouse wheel (and pinching on a laptop touchpad, which browsers report the same way) zooms the sheet.
   let wheelZoom = null;
   window.addEventListener('wheel', (e) => {
-    stopInertia();
     if (!e.ctrlKey || !pdf) return;
     e.preventDefault();
     if (!wheelZoom) wheelZoom = { ratio: 1, x: e.clientX, y: e.clientY, origin: previewOrigin(e.clientX, e.clientY), timer: null };
@@ -289,15 +288,24 @@
   }
 
   // ---------------------------------------------------------------- input
-  // Pen and mouse draw. Fingers scroll (one finger) and zoom (two fingers), so on a tablet you can
-  // write with the pen and move the sheet with your hand without switching tools. With
-  // "Mit Finger zeichnen" switched on, one finger draws too and two fingers still scroll and zoom.
+  // Pen and mouse draw. Fingers scroll and zoom natively, like on any other page – the browser does
+  // that itself, so it feels the same as everywhere else. Only touches that come from a pen are kept
+  // from scrolling (touchstart.preventDefault). With "Mit Finger zeichnen" on, one finger draws and
+  // two fingers scroll and zoom (handled here, because the browser must not scroll at all then).
 
-  const touches = new Map(); // finger pointerId -> { x, y }
-  let stroke = null;         // the line (or eraser drag) in progress
-  let pan = null;            // one-finger scrolling
-  let pinch = null;          // two-finger scrolling + zooming
-  let inertiaFrame = 0;
+  let stroke = null;          // the line (or eraser drag) in progress
+  let lastDownType = '';      // pointerType of the latest pointerdown (comes right before touchstart)
+  let penTimer = null;
+  const touches = new Map();  // finger-draw mode only: pointerId -> { x, y }
+  let pinch = null;           // finger-draw mode only: two-finger scroll + zoom
+
+  // A pen hovering above the screen (Apple Pencil hover, Surface pen, Wacom): stop native touch
+  // scrolling for a moment, so a palm landing on the glass doesn't move the sheet.
+  function penNear() {
+    root.dataset.pen = 'near';
+    clearTimeout(penTimer);
+    penTimer = setTimeout(() => { delete root.dataset.pen; }, 600);
+  }
 
   function startStroke(e, n, byTouch) {
     const canvas = pages[n].ink;
@@ -346,114 +354,79 @@
     stroke = null;
   }
 
-  function stopInertia() {
-    if (inertiaFrame) cancelAnimationFrame(inertiaFrame);
-    inertiaFrame = 0;
-  }
-
-  function glide(vx, vy) {
-    let last = performance.now();
-    const step = (now) => {
-      const dt = Math.min(40, now - last);
-      last = now;
-      window.scrollBy(-vx * dt, -vy * dt);
-      const decay = Math.pow(0.95, dt / 16);
-      vx *= decay;
-      vy *= decay;
-      inertiaFrame = Math.hypot(vx, vy) > 0.03 ? requestAnimationFrame(step) : 0;
-    };
-    inertiaFrame = requestAnimationFrame(step);
-  }
-
   function fingerPair() {
     const [a, b] = [...touches.values()];
-    return { a, b, d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }
+
+  function endPinch() {
+    const { ratio, x0, y0, x, y } = pinch;
+    pinch = null;
+    clearPreview();
+    if (Math.abs(ratio - 1) > 0.03) zoomTo(state.zoom * ratio, x0, y0, x, y);
+    else window.scrollBy(x0 - x, y0 - y);
   }
 
   root.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.ed-bar')) return;
-    stopInertia();
+    lastDownType = e.pointerType;
     const frame = e.target.closest('.page');
     const n = frame ? Number(frame.dataset.page) : null;
     const onInk = e.target.classList.contains('ink');
 
     if (e.pointerType !== 'touch') {
-      // Pen or mouse: draws. A palm resting on the screen is ignored while the pen writes.
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (!isDrawTool() || !onInk || stroke) return;
-      touches.clear();
-      pan = null;
-      if (pinch) { pinch = null; clearPreview(); }
       startStroke(e, n, false);
       return;
     }
 
-    if (stroke && !stroke.byTouch) return; // palm while the pen is writing
+    // Fingers: the browser scrolls by itself, unless "Mit Finger zeichnen" is on.
+    if (!state.fingerDraws || (stroke && !stroke.byTouch)) return;
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
     if (touches.size === 1) {
-      if (state.fingerDraws && isDrawTool() && onInk) { startStroke(e, n, true); return; }
-      if (state.tool === 'text' && e.target.closest('.note')) return; // place the cursor in a note
-      pan = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), vx: 0, vy: 0 };
+      if (isDrawTool() && onInk) startStroke(e, n, true);
     } else if (touches.size === 2) {
       if (stroke && stroke.byTouch) dropStroke();
-      pan = null;
       const f = fingerPair();
       pinch = { d0: f.d, x0: f.x, y0: f.y, ratio: 1, x: f.x, y: f.y, origin: previewOrigin(f.x, f.y) };
     }
   });
 
   window.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'pen' && !e.buttons) penNear(); // hovering, not touching
     if (stroke && e.pointerId === stroke.id) { moveStroke(e); return; }
     if (!touches.has(e.pointerId)) return;
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
     if (pinch && touches.size >= 2) {
       const f = fingerPair();
       pinch.ratio = clampRatio(f.d / pinch.d0);
       pinch.x = f.x;
       pinch.y = f.y;
       previewZoom(pinch.origin, pinch.ratio, f.x - pinch.x0, f.y - pinch.y0);
-    } else if (pan && pan.id === e.pointerId) {
-      const now = performance.now();
-      const dx = e.clientX - pan.x;
-      const dy = e.clientY - pan.y;
-      const dt = Math.max(8, now - pan.t);
-      const limit = (v) => Math.max(-4, Math.min(4, v)); // px per ms
-      window.scrollBy(-dx, -dy);
-      pan.vx = limit(pan.vx * 0.6 + (dx / dt) * 0.4);
-      pan.vy = limit(pan.vy * 0.6 + (dy / dt) * 0.4);
-      pan.x = e.clientX;
-      pan.y = e.clientY;
-      pan.t = now;
     }
   });
 
   function pointerEnd(e) {
     const wasTouch = touches.delete(e.pointerId);
     if (stroke && e.pointerId === stroke.id) { finishStroke(); return; }
-    if (!wasTouch) return;
-
-    if (pinch) {
-      if (touches.size >= 2) return;
-      const { ratio, x0, y0, x, y } = pinch;
-      pinch = null;
-      clearPreview();
-      if (Math.abs(ratio - 1) > 0.03) zoomTo(state.zoom * ratio, x0, y0, x, y);
-      else window.scrollBy(x0 - x, y0 - y);
-      // the finger still down only scrolls once it is lifted and put down again
-    } else if (pan && pan.id === e.pointerId) {
-      const recent = performance.now() - pan.t < 60;
-      if (e.type === 'pointerup' && recent && Math.hypot(pan.vx, pan.vy) > 0.15) glide(pan.vx, pan.vy);
-      pan = null;
-    }
+    if (wasTouch && pinch && touches.size < 2) endPinch();
   }
   window.addEventListener('pointerup', pointerEnd);
   window.addEventListener('pointercancel', pointerEnd);
 
-  // iPad/Android: a long press with the pen must not start a text selection, the magnifier or the copy menu.
+  // pointerdown comes right before touchstart, so we know here whether this touch is the pen.
+  // Cancelling touchstart keeps the browser from scrolling (and from the magnifier / copy menu).
   root.addEventListener('touchstart', (e) => {
-    if (isDrawTool() && e.target.classList && e.target.classList.contains('ink')) e.preventDefault();
+    if (e.target.closest && e.target.closest('.ed-bar')) return;
+    const stylus = [...e.changedTouches].some((t) => t.touchType === 'stylus');
+    const pen = stylus || lastDownType === 'pen';
+    if (pen && isDrawTool()) { e.preventDefault(); return; }
+    if (stroke) { e.preventDefault(); return; }                  // palm while writing
+    if (state.fingerDraws && isDrawTool() && e.target.classList && e.target.classList.contains('ink')) e.preventDefault();
+  }, { passive: false });
+  root.addEventListener('touchmove', (e) => {
+    if (stroke && e.cancelable) e.preventDefault();               // a resting palm must not scroll the sheet away
   }, { passive: false });
   root.addEventListener('contextmenu', (e) => {
     if (isDrawTool() && !e.target.closest('.ed-bar')) e.preventDefault();
