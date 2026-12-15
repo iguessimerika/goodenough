@@ -22,4 +22,5 @@
   <p class="below">Noch kein Konto? <a href="{{ url_for('auth.register') }}">Als Bandmitglied registrieren</a></p>
   <p class="below"><a href="{{ url_for('main.landing') }}">Zurück zur Startseite</a></p>
 </main>
+<script src="{{ url_for('static', filename='js/password-toggle.js') }}" defer></script>
 {% endblock %}
