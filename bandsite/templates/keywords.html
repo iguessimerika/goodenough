@@ -10,7 +10,8 @@
     <button class="btn primary" type="submit">Anlegen</button>
   </form>
 </div>
-<p class="muted">Phase und Stimmung erscheinen als Auswahl im Lied-Formular, Instrument bei der Registrierung, Bewertung nach dem Proben eines Lieds (die Reihenfolge geht von gut nach schlecht). Weitere Schlüsselwörter kannst du schon anlegen – nutzbar werden sie später.</p>
+<p class="muted">Phase und Stimmung erscheinen als Auswahl im Lied-Formular, Instrument bei der Registrierung, Bewertung nach dem Proben eines Lieds. Weitere Schlüsselwörter kannst du schon anlegen – nutzbar werden sie später.</p>
+<p class="muted">Zieh die Werte an den Punkten in die Reihenfolge, die ihr wollt. So stehen sie dann überall zur Auswahl.</p>
 
 {% for kw in keywords %}
 <section class="kw" id="kw-{{ kw.id }}" aria-labelledby="kwt-{{ kw.id }}">
@@ -23,10 +24,13 @@
     </form>
     {% endif %}
   </header>
+  <div id="kw-values-{{ kw.id }}" data-live>
+  {% if kw.name == 'Bewertung' %}<p class="hint">Vorne die beste, hinten die schlechteste: Von der Reihenfolge hängen auch die Farben und die Sortierung „Braucht noch Übung“ ab.</p>{% endif %}
   {% if kw['values'] %}
-  <ul>
+  <ul class="kw-sortable">
     {% for value in kw['values'] %}
-    <li>
+    <li data-id="{{ value.id }}" data-place="{{ url_for('keywords.place_value', value_id=value.id) }}"{% if value.id in rating_levels %} class="kw-rating level-{{ rating_levels[value.id] }}"{% endif %}>
+      <button type="button" class="drag-handle" id="kw-handle-{{ value.id }}" title="Ziehen zum Verschieben" aria-label="{{ value.label }} verschieben, mit den Pfeiltasten links und rechts"></button>
       <span>{{ value.label }}</span>
       <form method="post" action="{{ url_for('keywords.delete_value', value_id=value.id) }}" data-confirm="„{{ value.label }}“ löschen? Lieder, Sets, Bewertungen und Mitglieder, die den Wert nutzen, verlieren ihn.">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -38,12 +42,15 @@
   {% else %}
   <p class="muted">Noch keine Werte.</p>
   {% endif %}
-  <form method="post" action="{{ url_for('keywords.add_value', keyword_id=kw.id) }}" class="inline-form">
+  <form method="post" action="{{ url_for('keywords.add_value', keyword_id=kw.id) }}" class="inline-form" data-focus="label-{{ kw.id }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label class="sr-only" for="label-{{ kw.id }}">Neuer Wert für {{ kw.name|kw_name }}</label>
     <input id="label-{{ kw.id }}" name="label" type="text" maxlength="60" placeholder="Neuer Wert für {{ kw.name|kw_name }}" required>
     <button class="btn" type="submit">Hinzufügen</button>
   </form>
+  </div>
 </section>
 {% endfor %}
+<script src="{{ url_for('static', filename='js/vendor/sortable-1.15.6.min.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/keyword-sort.js') }}" defer></script>
 {% endblock %}

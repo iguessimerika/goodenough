@@ -2,6 +2,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 from flask_login import login_required
 
 from .. import db
+from ..ratings import rating_values
 
 bp = Blueprint("keywords", __name__, url_prefix="/keywords")
 
@@ -14,7 +15,12 @@ def _require_login():
 
 @bp.get("/")
 def index():
-    return render_template("keywords.html", keywords=db.list_keywords())
+    return render_template(
+        "keywords.html",
+        keywords=db.list_keywords(),
+        # The order of the ratings decides their colour, so the page shows it.
+        rating_levels={v["id"]: v["level"] for v in rating_values()},
+    )
 
 
 @bp.post("/new")
@@ -53,6 +59,15 @@ def add_value(keyword_id):
         db.add_keyword_value(keyword_id, label)
         flash(f"„{label}“ zu {keyword['name']} hinzugefügt.", "ok")
     return redirect(url_for("keywords.index") + f"#kw-{keyword_id}")
+
+
+@bp.post("/values/<int:value_id>/place")
+def place_value(value_id):
+    value = db.get_keyword_value(value_id) or abort(404)
+    raw = request.form.get("before_id", "")
+    if not db.place_keyword_value(value["keyword_id"], value_id, int(raw) if raw.isdigit() else None):
+        flash("Den Wert gibt es nicht mehr.", "error")
+    return redirect(url_for("keywords.index") + f"#kw-{value['keyword_id']}")
 
 
 @bp.post("/values/<int:value_id>/delete")
