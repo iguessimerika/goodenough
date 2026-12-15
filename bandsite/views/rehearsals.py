@@ -236,6 +236,38 @@ def respond(rehearsal_id):
     return _back(rehearsal_id)
 
 
+@bp.post("/rehearsal/respond")
+def respond_many():
+    """My yes or no for several selected rehearsals at once. The food rule counts for each of them."""
+    status = request.form.get("status")
+    if status not in ("yes", "no"):
+        abort(400)
+    chosen = {int(x) for x in request.form.getlist("rehearsal_ids") if x.isdigit()}
+    if not chosen:
+        flash("Wähl mindestens eine Probe aus.", "error")
+        return _back()
+    now = today()
+    # Past, cancelled or deleted rehearsals drop out here (the page may have been open for a while).
+    rehearsals = [r for r in db.list_rehearsals(now) if r["id"] in chosen and not r["is_cancelled"]]
+    if rehearsals:
+        owes = db.set_responses([(r["id"], is_late(r, now)) for r in rehearsals], current_user.id, status)
+        count = "1 Probe" if len(rehearsals) == 1 else f"{len(rehearsals)} Proben"
+        days = _days(rehearsals)
+        flash(f"{count} {'zugesagt' if status == 'yes' else 'abgesagt'}: {days}.", "ok")
+        if owes:
+            late_days = _days(r for r in rehearsals if r["id"] in owes)
+            flash(f"Für {late_days} war die Frist schon vorbei, also bringst du nächstes Mal Essen mit.", "error")
+    skipped = len(chosen) - len(rehearsals)
+    if skipped:
+        flash(("Eine Probe wurde" if skipped == 1 else f"{skipped} Proben wurden")
+              + " übersprungen, weil sie schon vorbei oder abgesagt sind.", "error")
+    return _back()
+
+
+def _days(rehearsals):
+    return ", ".join(datum(r["rehearsal_date"], "%d. %b") for r in rehearsals)
+
+
 @bp.post("/rehearsal/<int:rehearsal_id>/plan")
 def plan(rehearsal_id):
     db.get_rehearsal(rehearsal_id) or abort(404)

@@ -8,8 +8,8 @@
      data-version="{{ version }}"
      data-csrf="{{ csrf_token() }}">
   <header class="ed-bar" role="toolbar" aria-label="Werkzeuge">
-    <a class="btn small" href="{{ url_for('songs.detail', song_id=document.song_id) }}">Zurück zu „{{ document.song_title }}“</a>
-    <div class="ed-group" role="group" aria-label="Werkzeug">
+    <a class="btn small ed-back" href="{{ url_for('songs.detail', song_id=document.song_id) }}" aria-label="Zurück zu „{{ document.song_title }}“">Zurück<span class="ed-long"> zu „{{ document.song_title }}“</span></a>
+    <div class="ed-group ed-tools" role="group" aria-label="Werkzeug">
       <button type="button" class="btn small" data-tool="pen" aria-pressed="true">Stift</button>
       <button type="button" class="btn small" data-tool="marker" aria-pressed="false">Textmarker</button>
       <button type="button" class="btn small" data-tool="text" aria-pressed="false">Text</button>
@@ -24,7 +24,7 @@
     </div>
     <button type="button" class="btn small" id="ed-finger" aria-pressed="false"
             title="Aus: Finger scrollen und zoomen, Stift und Maus zeichnen. An: ein Finger zeichnet, zwei Finger scrollen und zoomen.">Mit Finger zeichnen</button>
-    <div class="ed-group">
+    <div class="ed-group ed-history">
       <button type="button" class="btn small" id="ed-undo">Rückgängig</button>
       <button type="button" class="btn small" id="ed-zoom-out" aria-label="Verkleinern">−</button>
       <button type="button" class="btn small" id="ed-zoom-in" aria-label="Vergrößern">+</button>
