@@ -6,6 +6,16 @@
   <a class="btn primary" href="{{ url_for('setlists.new') }}">Neue Setlist</a>
 </div>
 
+{% if show_past or past_count %}
+<div class="rehearsal-filter">
+  {% if show_past %}
+  <a class="btn small" href="{{ url_for('setlists.index') }}">Anstehende Setlists zeigen ({{ upcoming_count }})</a>
+  {% else %}
+  <a class="btn small" href="{{ url_for('setlists.index', past=1) }}">Vergangene Setlists zeigen ({{ past_count }})</a>
+  {% endif %}
+</div>
+{% endif %}
+
 {% if setlists %}
 <ul class="song-list">
   {% for l in setlists %}
@@ -31,6 +41,17 @@
   </li>
   {% endfor %}
 </ul>
+{% elif show_past %}
+<div class="empty">
+  <h2>Noch keine vergangenen Setlists</h2>
+  <p>Sobald das Datum einer Setlist vorbei ist, landet sie hier.</p>
+</div>
+{% elif past_count %}
+<div class="empty">
+  <h2>Gerade steht nichts an</h2>
+  <p>Alle Setlists liegen in der Vergangenheit. Leg eine neue für den nächsten Gig an.</p>
+  <a class="btn primary" href="{{ url_for('setlists.new') }}">Neue Setlist</a>
+</div>
 {% else %}
 <div class="empty">
   <h2>Noch keine Setlists</h2>

@@ -90,7 +90,24 @@ def _read_setlist_form(form):
 
 @bp.get("/setlists")
 def index():
-    return render_template("setlists/index.html", setlists=db.list_setlists())
+    now = today()
+    show_past = request.args.get("past") == "1"
+    all_setlists = db.list_setlists()  # pinned first, then by date (soonest first), undated last
+
+    def is_past(l):
+        # A pinned setlist stays up top, even when its date is over.
+        return not l["is_pinned"] and l["event_date"] is not None and l["event_date"] < now
+
+    upcoming = [l for l in all_setlists if not is_past(l)]
+    past = [l for l in all_setlists if is_past(l)]
+    past.reverse()  # most recent gig first
+    return render_template(
+        "setlists/index.html",
+        setlists=past if show_past else upcoming,
+        show_past=show_past,
+        past_count=len(past),
+        upcoming_count=len(upcoming),
+    )
 
 
 @bp.route("/setlists/new", methods=["GET", "POST"])
