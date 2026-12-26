@@ -306,6 +306,16 @@ SCHEMA = [
         CONSTRAINT fk_rehearsal_ratings_value FOREIGN KEY (value_id) REFERENCES keyword_values (id) ON DELETE SET NULL,
         CONSTRAINT fk_rehearsal_ratings_member FOREIGN KEY (rated_by) REFERENCES members (id) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    # Notes on a song, written while going through the suggestions (songr). Visible to the whole band.
+    """CREATE TABLE IF NOT EXISTS song_notes (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        song_id INT NOT NULL,
+        member_id INT NULL,
+        note VARCHAR(500) NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT fk_song_notes_song FOREIGN KEY (song_id) REFERENCES songs (id) ON DELETE CASCADE,
+        CONSTRAINT fk_song_notes_member FOREIGN KEY (member_id) REFERENCES members (id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
     # Kept apart from rehearsals so "Clean up" can delete old rehearsals without losing who still owes food.
     """CREATE TABLE IF NOT EXISTS food_duties (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -659,6 +669,89 @@ def set_phase_mood_for_songs(song_ids, phase_id=..., mood_id=...):
         f"UPDATE songs SET {', '.join(changes)} WHERE id IN ({', '.join(['%s'] * len(song_ids))})",
         tuple(params) + tuple(song_ids),
     )
+
+
+# --------------------------------------------------------------------- song suggestions (songr) and notes
+
+def count_suggestions(phase_ids):
+    if not phase_ids:
+        return 0
+    return fetch_one(f"SELECT COUNT(*) AS n FROM songs WHERE phase_id IN ({_in_clause(phase_ids)})", tuple(phase_ids))["n"]
+
+
+def list_suggestions(phase_ids):
+    """Songs in one of the given phases, oldest first, each with who added it and its 'notes'."""
+    if not phase_ids:
+        return []
+    songs = fetch_all(
+        f"""SELECT s.id, s.title, s.artist, s.information, s.youtube_url, m.label AS mood, mb.name AS suggested_by
+            FROM songs s
+            LEFT JOIN keyword_values m ON m.id = s.mood_id
+            LEFT JOIN members mb ON mb.id = s.created_by
+            WHERE s.phase_id IN ({_in_clause(phase_ids)})
+            ORDER BY s.created_at, s.id""",
+        tuple(phase_ids),
+    )
+    by_song = {s["id"]: s for s in songs}
+    for s in songs:
+        s["notes"] = []
+    if songs:
+        for n in fetch_all(
+            f"""SELECT n.song_id, n.note, mb.name AS member
+                FROM song_notes n LEFT JOIN members mb ON mb.id = n.member_id
+                WHERE n.song_id IN ({_in_clause(by_song)}) ORDER BY n.created_at, n.id""",
+            tuple(by_song),
+        ):
+            by_song[n["song_id"]]["notes"].append(n)
+    return songs
+
+
+def decide_suggestion(song_id, from_phase_ids, phase_id, member_id, note):
+    """Moves a suggestion to another phase and saves the note, if there is one.
+
+    Returns the note's id (0 without a note), or None if the song was not a suggestion any more.
+    """
+    if not from_phase_ids:
+        return None
+    with transaction() as cursor:
+        cursor.execute(
+            f"UPDATE songs SET phase_id = %s WHERE id = %s AND phase_id IN ({_in_clause(from_phase_ids)})",
+            (phase_id, song_id, *from_phase_ids),
+        )
+        if cursor.rowcount == 0:
+            return None
+        if not note:
+            return 0
+        cursor.execute("INSERT INTO song_notes (song_id, member_id, note) VALUES (%s, %s, %s)", (song_id, member_id, note))
+        return cursor.lastrowid
+
+
+def undo_suggestion(song_id, phase_id, previous_phase_id, member_id, note_id):
+    """Takes a decision back, unless the phase was changed again in the meantime. Returns True on success."""
+    with transaction() as cursor:
+        cursor.execute(
+            "UPDATE songs SET phase_id = %s WHERE id = %s AND phase_id = %s", (previous_phase_id, song_id, phase_id)
+        )
+        if cursor.rowcount == 0:
+            return False
+        if note_id:
+            cursor.execute(
+                "DELETE FROM song_notes WHERE id = %s AND song_id = %s AND member_id = %s", (note_id, song_id, member_id)
+            )
+        return True
+
+
+def list_song_notes(song_id):
+    return fetch_all(
+        """SELECT n.id, n.member_id, n.note, n.created_at, mb.name AS member
+           FROM song_notes n LEFT JOIN members mb ON mb.id = n.member_id
+           WHERE n.song_id = %s ORDER BY n.created_at, n.id""",
+        (song_id,),
+    )
+
+
+def delete_song_note(note_id, song_id):
+    execute("DELETE FROM song_notes WHERE id = %s AND song_id = %s", (note_id, song_id))
 
 
 # --------------------------------------------------------------------- documents (sheet music PDFs)

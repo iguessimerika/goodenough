@@ -12,6 +12,7 @@ from ..dates import datum
 from ..ratings import SORTS, add_levels, attach_ratings, rating_values
 from ..utils import clean_annotations, split_video_title, youtube_id
 from .rehearsals import today, todays_rehearsal
+from .songr import suggested_phase_ids
 
 bp = Blueprint("songs", __name__)
 
@@ -110,6 +111,7 @@ def index():
         sorts=[(key, label) for key, (label, _) in SORTS.items()],
         rating_values=values,
         rehearsal_today=todays_rehearsal(),
+        suggestions=db.count_suggestions(suggested_phase_ids()),
         **options,
     )
 
@@ -237,7 +239,13 @@ def youtube_info():
 def detail(song_id):
     song = db.get_song(song_id) or abort(404)
     attach_ratings([song], rating_values())
-    return render_template("songs/detail.html", song=_with_video(song), tab="info")
+    return render_template("songs/detail.html", song=_with_video(song), tab="info", notes=db.list_song_notes(song_id))
+
+
+@bp.post("/songs/<int:song_id>/notes/<int:note_id>/delete")
+def delete_note(song_id, note_id):
+    db.delete_song_note(note_id, song_id)
+    return redirect(url_for("songs.detail", song_id=song_id) + "#notes-h")
 
 
 # ---------------------------------------------------------------- rating after rehearsing a song

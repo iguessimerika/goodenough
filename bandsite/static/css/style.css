@@ -778,3 +778,124 @@ body.editor-page input, body.editor-page textarea, body.editor-page select { -we
   .vw-song-head { padding-block: .3rem; }
 }
 main h1[tabindex="-1"]:focus { outline: none; }
+
+/* ---------- songr: song suggestions, one by one ---------- */
+.songr-link { display: inline-flex; align-items: center; gap: .35em; min-height: 3.5rem; padding: .3rem .75rem .3rem 1.1rem; border-radius: 14px; background: var(--ink); color: var(--chalk); font-family: var(--display); font-weight: 800; font-size: 1.6rem; letter-spacing: -.02em; line-height: 1; text-decoration: none; }
+.songr-link .bar { fill: var(--signal-bright); }
+.songr-link .count { margin-left: .3rem; padding: .5rem .65rem; border-radius: 8px; background: var(--signal); color: var(--on-signal); font-family: var(--font); font-size: .9rem; font-weight: 700; letter-spacing: 0; white-space: nowrap; }
+.songr-link:not(:has(.count)) { padding-right: 1.1rem; }
+@media (hover: hover) { .songr-link:hover { background: var(--signal); color: var(--on-signal); } .songr-link:hover .bar { fill: var(--chalk); } .songr-link:hover .count { background: var(--ink); } }
+.head-new { min-height: 3.5rem; border-radius: 14px; }
+
+.songr-page { background: var(--ink); }
+.songr {
+  --side: clamp(15.5rem, 24vw, 22rem); --edge: clamp(1rem, 2.8vw, 2.25rem);
+  --text: var(--chalk); --accent-text: var(--signal-bright); --btn-border: var(--chalk); --btn-text: var(--chalk); --btn-hover-text: var(--ink);
+  position: relative; height: 100vh; height: 100svh; min-height: 26rem; overflow: hidden; color: var(--chalk);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.5rem 0;
+}
+.songr [hidden] { display: none; }
+.songr-halves { position: absolute; inset: 0; display: flex; }
+.songr-half { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; border: 0; padding: var(--edge); color: var(--chalk); font-family: var(--display); font-weight: 800; font-size: clamp(3.5rem, 7.2vw, 6rem); letter-spacing: -.035em; line-height: 1; cursor: pointer; }
+.songr-half small { display: block; margin-top: .6rem; font-family: var(--font); font-size: .95rem; font-weight: 500; letter-spacing: 0; line-height: 1.2; }
+.songr-half.is-no { flex-grow: var(--grow-no, 1); background: var(--ink); text-align: left; }
+.songr-half.is-yes { flex-grow: var(--grow-yes, 1); background: var(--signal); justify-content: flex-end; text-align: right; }
+.songr-half:focus-visible { outline: 4px solid var(--chalk); outline-offset: -10px; }
+.songr-side { position: absolute; left: var(--edge); top: var(--edge); width: calc(var(--side) - 2 * var(--edge)); pointer-events: none; }
+.songr-side h1 { display: flex; align-items: center; gap: .2em; font-size: 2.6rem; line-height: 1; }
+.songr-side p { margin: 1.2rem 0 .6rem; font-weight: 600; font-size: 1rem; }
+.songr-bar { height: 6px; border-radius: 3px; background: var(--ink-line); overflow: hidden; }
+.songr-bar div { height: 100%; background: var(--chalk); }
+.songr-next { margin-top: 2.2rem; }
+.songr-next h2 { font-family: var(--font); font-size: .95rem; font-weight: 700; letter-spacing: 0; }
+.songr-next ol { list-style: none; margin: 0; padding: 0; }
+.songr-next li { padding: .7rem 0; border-bottom: 1px solid #55545d; line-height: 1.2; }
+.songr-next strong, .songr-next span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.songr-next strong { font-family: var(--display); font-weight: 800; font-size: 1.2rem; letter-spacing: -.01em; }
+.songr-next span { margin-top: .2rem; font-size: .95rem; }
+.songr-tools { position: absolute; right: var(--edge); top: var(--edge); display: flex; gap: .6rem; z-index: 3; }
+.songr-tools svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.songr-tools .btn { min-width: 2.75rem; justify-content: center; }
+
+.songr-card {
+  --text: var(--ink); --accent-text: var(--signal-text);
+  position: relative; z-index: 2; width: min(calc(100% - 2 * var(--side)), 47rem); min-height: 0; max-height: 100%; height: 50rem;
+  display: flex; flex-direction: column; overflow: hidden; border-radius: 20px; background: var(--white); color: var(--ink);
+  transform: translateX(var(--x, 0)) rotate(var(--tilt, 0deg)); touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none;
+}
+/* .songr-body scrolls by itself, so the browser only looks at touch-action from there on inwards */
+.songr-body, .songr-body * { touch-action: pan-y; }
+.songr-card:active { cursor: grabbing; }
+.is-animated .songr-card { transition: transform .3s ease-out; }
+.is-animated .songr-half { transition: flex-grow .3s ease-out; }
+.songr-video { flex: 0 1 auto; aspect-ratio: 16 / 9; min-height: 0; max-height: 46vh; max-height: 46svh; background: #000; display: grid; place-items: center; color: var(--chalk); }
+.songr-video iframe { width: 100%; height: 100%; border: 0; display: block; }
+.songr-video p { margin: 1.5rem; text-align: center; }
+.songr-body { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 1.3rem 1.75rem 1.6rem; display: flex; flex-direction: column; }
+.songr-body h2 { font-size: clamp(1.9rem, 4vw, 3.1rem); line-height: 1; letter-spacing: -.03em; }
+.songr-artist { margin: .4rem 0 0; font-size: 1.25rem; color: var(--muted); }
+.songr-meta { margin: .5rem 0 0; color: var(--muted); font-size: 1rem; }
+.songr-meta strong { color: var(--signal-text); }
+.songr-info { margin: .7rem 0 0; white-space: pre-wrap; font-size: .95rem; }
+.songr-notes { list-style: none; margin: .6rem 0 0; padding: 0; font-size: .95rem; overflow-wrap: anywhere; }
+.songr-info:empty, .songr-notes:empty, .songr-meta:not(:has(:not(:empty))) { display: none; }
+.songr-note { margin-top: auto; padding-top: 1rem; }
+.songr-note textarea { min-height: 5rem; height: 5.5rem; resize: none; display: block; }
+.songr-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.songr-chips button { min-height: 2.75rem; padding: 0 .75rem; border: 1.5px solid var(--ink); border-radius: var(--radius); background: none; color: var(--ink); font: inherit; font-size: .95rem; font-weight: 500; white-space: nowrap; cursor: pointer; }
+@media (hover: hover) { .songr-chips button:hover { background: var(--ink); color: var(--chalk); } }
+
+/* all done, or nothing suggested */
+.songr-end { position: relative; z-index: 1; width: min(calc(100% - 2 * var(--edge)), 44rem); max-height: 100%; margin: auto 0; padding-top: 5rem; display: flex; flex-direction: column; min-height: 0; }
+.songr-end h2 { font-size: clamp(2.5rem, 7vw, 4.5rem); line-height: .95; letter-spacing: -.035em; }
+.songr-end h2:focus { outline: none; }
+.songr-end > p:first-of-type { margin-top: 1rem; }
+.songr-end ul { list-style: none; margin: 1.5rem 0 0; padding: 0; overflow-y: auto; min-height: 0; }
+.songr-end li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .8rem 0; border-bottom: 1px solid var(--ink-line); }
+.songr-end li div { min-width: 0; overflow-wrap: anywhere; }
+.songr-end li a { color: inherit; font-family: var(--display); font-weight: 800; font-size: 1.3rem; letter-spacing: -.02em; }
+.songr-end li p { margin: .2rem 0 0; color: #b3b2ba; }
+.songr-phase { flex: none; padding: .35rem .8rem; border-radius: 8px; background: #55545d; font-weight: 700; font-size: .95rem; }
+.songr-phase.is-yes { background: var(--signal); color: var(--on-signal); }
+.songr-end-actions { margin: 1.75rem 0 0; }
+@media (hover: hover) { .songr-end .btn.primary:hover { background: var(--chalk); border-color: var(--chalk); color: var(--ink); } }
+.songr-noscript { position: relative; z-index: 4; margin: 1rem; padding: 1rem; background: var(--white); color: var(--ink); border-radius: var(--radius); }
+
+@media (max-height: 720px) and (min-width: 1001px) { .songr-video { max-height: 36vh; max-height: 36svh; } }
+@media (pointer: coarse) { .songr-half small { display: none; } }
+/* Upright tablets and phones: the card takes the width, Nein and Üben stand below it */
+@media (max-width: 1000px) {
+  .songr { --side: var(--edge); padding: 5rem 0 clamp(5.5rem, 13vw, 8rem); }
+  .songr-side { width: auto; display: flex; align-items: center; gap: 1rem; min-height: 2.75rem; }
+  .songr-side h1 { font-size: clamp(1.6rem, 5vw, 2.4rem); }
+  .songr-side p { margin: 0; white-space: nowrap; }
+  .songr-bar, .songr-next { display: none; }
+  .songr-half { padding-bottom: clamp(1rem, 3vw, 2rem); }
+  .songr-half small { display: none; }
+  .songr-card { height: 60rem; }
+  .songr-end { padding-top: 0; }
+}
+@media (max-width: 560px) {
+  .songr { padding-top: 4.6rem; }
+  .songr-tools span, .songr-side p { font-size: .9rem; }
+  .songr-tools span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .songr-body { padding: 1rem 1.1rem 1.1rem; }
+  .songr-video { max-height: 34svh; }
+  .songr-artist { font-size: 1.05rem; }
+  .songr-link { min-height: 2.75rem; font-size: 1.3rem; padding-block: .2rem; }
+  .songr-link .count { font-size: .8rem; padding: .35rem .5rem; }
+  .head-new { min-height: 2.75rem; }
+}
+/* Held sideways with hardly any height: video on the left, text on the right */
+@media (max-height: 560px) and (min-width: 561px) {
+  .songr { padding: .75rem 0; --side: clamp(8rem, 19vw, 15rem); min-height: 0; }
+  .songr-side { width: calc(var(--side) - var(--edge)); display: block; }
+  .songr-side h1 { font-size: 1.5rem; }
+  .songr-next { display: none; }
+  .songr-half { font-size: 2.4rem; }
+  .songr-half small { display: none; }
+  .songr-tools { flex-direction: column-reverse; }
+  .songr-tools span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .songr-card { flex-direction: row; height: 100%; width: calc(100% - 2 * var(--side)); }
+  .songr-video { width: 50%; aspect-ratio: auto; max-height: none; }
+}

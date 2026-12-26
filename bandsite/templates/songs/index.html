@@ -1,10 +1,14 @@
 {% extends "app_base.html" %}
 {% block title %}Lieder · {{ band.name }}{% endblock %}
 {% from "songs/_rating.html" import chip, trend, buttons %}
+{% from "_logo.html" import hashtag %}
 {% block content %}
 <div class="page-head">
   <h1>Lieder <small>{{ songs|length }}{% if filtered %} gefunden{% endif %}</small></h1>
-  <a class="btn primary" href="{{ url_for('songs.new') }}">Neues Lied</a>
+  <div class="head-actions">
+    <a class="btn head-new" href="{{ url_for('songs.new') }}">Neues Lied</a>
+    <a class="songr-link" href="{{ url_for('songr.index') }}">{{ hashtag() }}songr{% if suggestions %} <span class="count">{{ suggestions }} {{ 'Vorschlag' if suggestions == 1 else 'Vorschläge' }}</span>{% endif %}</a>
+  </div>
 </div>
 
 <form class="filters" method="get" role="search">
