@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_logo.html" import hashtag %}
 {% block body %}
 {% set tabs = [
   ('Lied', 'songs.index', 'songs.'),
@@ -9,7 +10,7 @@
   ('Schlüsselwörter', 'keywords.index', 'keywords.'),
 ] %}
 <header class="topbar">
-  <a class="brand" href="{{ url_for('main.landing') }}" aria-label="Zurück zur Startseite">{{ band.name }}</a>
+  <a class="brand" href="{{ url_for('main.landing') }}" aria-label="Zurück zur Startseite">{{ hashtag() }}{{ band.name|replace("#", "") }}</a>
   <nav class="tabs" aria-label="Hauptmenü">
     {% for label, target, prefix in tabs %}
     <a href="{{ url_for(target) }}"{% if request.endpoint and request.endpoint.startswith(prefix) %} aria-current="page"{% endif %}>{{ label }}</a>
