@@ -61,6 +61,23 @@
       <p style="white-space:pre-wrap">{{ song.information }}</p>
     </section>
     {% endif %}
+
+    {% if notes %}
+    <section class="block" aria-labelledby="notes-h">
+      <h2 id="notes-h">Notizen</h2>
+      <ul class="rating-history">
+        {% for n in notes %}
+        <li>
+          <div><strong>{{ n.member or 'Ehemaliges Mitglied' }}</strong> <span class="small muted">{{ n.created_at|datum('%a, %d. %b %Y') }}</span><p>{{ n.note }}</p></div>
+          <form method="post" action="{{ url_for('songs.delete_note', song_id=song.id, note_id=n.id) }}" data-confirm="Diese Notiz löschen?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="linkbutton" type="submit">Löschen</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
   </div>
 
   <div>

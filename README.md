@@ -102,6 +102,15 @@ appear, so the order on screen always matches the setlist.
 - Ratings from the previous system (table `song_ratings`, 1–5) are copied once on start, without a rehearsal:
   5 = Mega, 4 = Nice, 3 = Ok, 2 = Naja, 1 = Oida.
 
+## songr (song suggestions)
+
+- The **songr** button on the song list shows all songs with the phase *Vorschlag* (or *Idee* / *Idea*) one after another, oldest first.
+- Swipe the card, press a half of the screen or use `←` / `→`: left sets the phase *Abgelehnt*, right sets *Üben*
+  (or *Learning* if there is no *Üben*). A missing phase is created on the first decision. The names are in `bandsite/views/songr.py`.
+- A decision counts for the whole band right away. If someone else was faster, their decision stays.
+- Notes go into the table `song_notes` and are shown with the author's name on the card and on the song's page.
+- Swiping doesn't work on the video itself: YouTube's player keeps every touch.
+
 ## Good to know
 
 - Sheet-music PDFs are stored in the database (up to 16 MB), not on disk. Railway wipes files on every deploy; the database stays.

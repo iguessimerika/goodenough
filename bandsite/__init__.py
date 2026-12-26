@@ -43,12 +43,13 @@ def create_app():
 
     from . import db, user  # noqa: F401  (user registers the login loader)
     from .ratings import days_ago
-    from .views import auth, keywords, main, rehearsals, settings, setlists, songs
+    from .views import auth, keywords, main, rehearsals, settings, setlists, songr, songs
 
     app.teardown_appcontext(db.close_db)
     app.register_blueprint(main.bp)
     app.register_blueprint(auth.bp)
     app.register_blueprint(songs.bp)
+    app.register_blueprint(songr.bp)
     app.register_blueprint(setlists.bp)
     app.register_blueprint(rehearsals.bp)
     app.register_blueprint(settings.bp)
