@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ band.name }} – {{ band.tagline }}{% endblock %}
+{% from "_logo.html" import hashtag %}
 {% block body %}
 <div class="landing">
   <nav class="landing-nav" aria-label="Mitglieder">
@@ -11,7 +12,7 @@
   </nav>
 
   <header class="hero">
-    <h1 class="tape">{{ band.name }}</h1>
+    <h1 class="tape">{{ hashtag() }}<span class="sr-only">#</span>{{ band.name|replace("#", "") }}</h1>
     <p class="tagline">{{ band.tagline }}</p>
     <p class="intro">{{ band.intro }}</p>
   </header>

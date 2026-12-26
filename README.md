@@ -44,7 +44,7 @@ Check the connection any time with `python -m bandsite.db`.
 
 - Landing page texts: `bandsite/band_info.py`
 - Standard gig checklist: `STANDARD_CHECKLIST` in `bandsite/band_info.py`
-- Look: `bandsite/static/css/style.css`
+- Look: `bandsite/static/css/style.css` (colours at the top); logo hashtag: `bandsite/templates/_logo.html`, `static/favicon.*`
 - All SQL: `bandsite/db.py`
 - Default Phase/Mood/Bewertung values: `DEFAULT_KEYWORDS` in `bandsite/db.py` (or the Keywords tab)
 
